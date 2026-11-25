@@ -5,6 +5,7 @@ from datetime import datetime
 from decimal import Decimal, InvalidOperation
 
 from flask import Blueprint, abort, flash, render_template, request
+from flask_login import current_user
 
 from db import query_all, query_one
 
@@ -145,10 +146,17 @@ def concert_detail(event_id):
         (event_id,),
     )
 
+    # Is this concert on the logged-in user's wishlist? (decides which button to show)
+    on_wishlist = current_user.is_authenticated and query_one(
+        "SELECT 1 AS yes FROM wishlist WHERE user_id = %s AND event_id = %s",
+        (current_user.id, event_id),
+    ) is not None
+
     return render_template(
         "concert_detail.html",
         concert=concert, genres=genres,
         main_set=[s for s in setlist if not s["is_encore"]],
         encore=[s for s in setlist if s["is_encore"]],
         is_upcoming=bool(concert["event_date"] and concert["event_date"] > datetime.now()),
+        on_wishlist=on_wishlist,
     )

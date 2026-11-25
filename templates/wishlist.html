@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Wishlist{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-3">My wishlist</h1>
+
+{% if items %}
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead>
+        <tr><th>Date</th><th>Artist</th><th>Venue</th><th>City</th><th class="text-end">Price</th><th></th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for item in items %}
+          <tr>
+            <td class="text-nowrap">{{ item.event_date.strftime('%b %d, %Y') if item.event_date else '—' }}</td>
+            <td class="fw-semibold">
+              <a href="{{ url_for('concerts.concert_detail', event_id=item.event_id) }}">{{ item.artist_name }}</a>
+            </td>
+            <td>{{ item.venue_name }}</td>
+            <td>{{ item.city }}</td>
+            <td class="text-end">{{ "$%.2f"|format(item.ticket_price_usd) if item.ticket_price_usd is not none else '—' }}</td>
+            <td>
+              {% if item.is_upcoming %}
+                <span class="badge text-bg-success">Upcoming</span>
+              {% else %}
+                <span class="badge text-bg-secondary">Past</span>
+              {% endif %}
+            </td>
+            <td class="text-end">
+              <form method="post" action="{{ url_for('wishlist.remove', event_id=item.event_id) }}" class="d-inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="text-center text-muted py-5">
+    <p class="mb-2">Your wishlist is empty.</p>
+    <a href="{{ url_for('concerts.concert_list', sort='date_desc') }}">Find upcoming concerts</a>
+  </div>
+{% endif %}
+{% endblock %}
