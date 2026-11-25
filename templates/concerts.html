@@ -2,7 +2,10 @@
 {% block title %}Concerts{% endblock %}
 
 {% block content %}
-<h1 class="h3 mb-3">Concerts</h1>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0">Concerts</h1>
+  <a href="{{ url_for('add_concert.new') }}" class="btn btn-dark">+ Add a concert</a>
+</div>
 
 {# GET form: filters live in the URL, so results can be bookmarked/shared.
    GET is read-only, so no CSRF token is needed. #}
@@ -90,6 +93,7 @@
 {% else %}
   <div class="text-center text-muted py-5">
     <p class="mb-2">No concerts match those filters.</p>
+    <p class="mb-2">Can't find a show? <a href="{{ url_for('add_concert.new') }}" class="text-success">Add it to Encore</a>.</p>
     <a href="{{ url_for('concerts.concert_list') }}">Clear filters</a>
   </div>
 {% endif %}

@@ -1,63 +1,138 @@
 {% extends "base.html" %}
+{% from "_social.html" import avatar, concert_art, user_chip %}
 {% set name = user.display_name or user.username %}
 {% block title %}{{ name }}{% endblock %}
 
 {% block content %}
-<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
-  <div>
-    <h1 class="h2 mb-0">{{ name }}</h1>
-    <div class="text-muted">
-      @{{ user.username }}
-      {% if user.home_city or user.home_state %}
-        · {{ user.home_city or '' }}{{ ', ' if user.home_city and user.home_state }}{{ user.home_state or '' }}
-      {% endif %}
-      {% if user.created_at %} · Joined {{ user.created_at.strftime('%B %Y') }}{% endif %}
+{# ---- Hero: colored with the user's avatar hue ---- #}
+<section class="profile-hero mb-4" style="--hue: {{ user.user_id|avatar_hue }};">
+  <div class="d-flex flex-wrap align-items-end gap-4">
+    {{ avatar(user, 128) }}
+    <div class="flex-grow-1" style="min-width: 0;">
+      <div class="small fw-bold text-uppercase">Profile</div>
+      <h1 class="display-5 fw-bold mb-1 text-truncate">{{ name }}</h1>
+      <div class="text-muted">
+        @{{ user.username }}
+        {% if user.home_city or user.home_state %}
+          · {{ user.home_city or '' }}{{ ', ' if user.home_city and user.home_state }}{{ user.home_state or '' }}
+        {% endif %}
+        {% if user.created_at %} · Joined {{ user.created_at.strftime('%B %Y') }}{% endif %}
+      </div>
+      <div class="d-flex flex-wrap gap-4 mt-3">
+        <div><div class="stat-num">{{ concerts|length }}</div><div class="stat-label">concerts</div></div>
+        <a href="{{ url_for('social.followers', user_id=user.user_id) }}" class="text-decoration-none">
+          <div class="stat-num">{{ counts.followers }}</div><div class="stat-label">follower{{ '' if counts.followers == 1 else 's' }}</div>
+        </a>
+        <a href="{{ url_for('social.following', user_id=user.user_id) }}" class="text-decoration-none">
+          <div class="stat-num">{{ counts.following }}</div><div class="stat-label">following</div>
+        </a>
+        <div><div class="stat-num">{{ counts.wishlisted }}</div><div class="stat-label">on wishlist</div></div>
+      </div>
     </div>
-    <div class="mt-2">
-      <a href="{{ url_for('social.followers', user_id=user.user_id) }}" class="me-3 text-decoration-none">
-        <strong>{{ counts.followers }}</strong> follower{{ '' if counts.followers == 1 else 's' }}
-      </a>
-      <a href="{{ url_for('social.following', user_id=user.user_id) }}" class="text-decoration-none">
-        <strong>{{ counts.following }}</strong> following
-      </a>
+    <div>
+      {% if is_me %}
+        <a href="{{ url_for('social.edit_profile') }}" class="btn btn-outline-dark">Edit profile</a>
+      {% elif current_user.is_authenticated %}
+        {% if i_follow %}
+          <form method="post" action="{{ url_for('social.unfollow', user_id=user.user_id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-outline-dark">Following</button>
+          </form>
+        {% else %}
+          <form method="post" action="{{ url_for('social.follow', user_id=user.user_id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-dark">Follow</button>
+          </form>
+        {% endif %}
+      {% else %}
+        <a href="{{ url_for('auth.login', next=request.path) }}" class="btn btn-outline-dark">Log in to follow</a>
+      {% endif %}
     </div>
   </div>
+</section>
 
-  <div>
-    {% if is_me %}
-      <a href="{{ url_for('social.edit_profile') }}" class="btn btn-outline-dark">Edit profile</a>
-    {% elif current_user.is_authenticated %}
-      {% if i_follow %}
-        <form method="post" action="{{ url_for('social.unfollow', user_id=user.user_id) }}">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button type="submit" class="btn btn-outline-secondary">Following ✓ · Unfollow</button>
-        </form>
-      {% else %}
-        <form method="post" action="{{ url_for('social.follow', user_id=user.user_id) }}">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button type="submit" class="btn btn-dark">Follow</button>
-        </form>
+<div class="row g-4">
+  <div class="col-lg-8">
+    {% if concerts %}
+      {# ---- Top 3 podium ---- #}
+      <h2 class="section-title mb-3">{{ 'Your' if is_me else name ~ "'s" }} top concerts</h2>
+      <div class="row g-3 mb-4">
+        {% for c in concerts[:3] %}
+          <div class="col-md-4">
+            <a href="{{ url_for('concerts.concert_detail', event_id=c.event_id) }}" class="top-card">
+              <span class="top-card-art" style="--hue: {{ c.artist_id|avatar_hue }};">
+                {{ c.artist_name|initials }}
+                <span class="top-card-rank">#{{ c.rank_position }}</span>
+              </span>
+              <span class="fw-bold d-block mt-2 text-truncate">{{ c.artist_name }}</span>
+              <span class="small text-muted d-block text-truncate">{{ c.tour_name or 'Concert' }}</span>
+              <span class="small text-muted d-block text-truncate">
+                {{ c.event_date.strftime('%b %-d, %Y') if c.event_date }} · {{ c.city }}
+              </span>
+            </a>
+          </div>
+        {% endfor %}
+      </div>
+
+      {# ---- Full ranking, track-list style ---- #}
+      {% if concerts|length > 3 %}
+        <h2 class="section-title mb-2">Full ranking</h2>
+        <div class="track-list mb-4">
+          {% for c in concerts[3:] %}
+            <a href="{{ url_for('concerts.concert_detail', event_id=c.event_id) }}" class="track-row">
+              <span class="track-num">{{ c.rank_position }}</span>
+              {{ concert_art(c.artist_id, c.artist_name, 40) }}
+              <span class="flex-grow-1" style="min-width: 0;">
+                <span class="fw-bold d-block text-truncate">{{ c.artist_name }}</span>
+                <span class="small text-muted d-block text-truncate">{{ c.tour_name or 'Concert' }} · {{ c.venue_name }}, {{ c.city }}</span>
+              </span>
+              <span class="small text-muted d-none d-sm-block text-nowrap">{{ c.event_date.strftime('%b %-d, %Y') if c.event_date }}</span>
+            </a>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      {# ---- Reviews they wrote ---- #}
+      {% set reviewed = concerts|selectattr('notes')|list %}
+      {% if reviewed %}
+        <h2 class="section-title mb-3">Reviews</h2>
+        {% for c in reviewed[:5] %}
+          <div class="post">
+            <div class="d-flex justify-content-between gap-2">
+              <a class="fw-bold" href="{{ url_for('concerts.concert_detail', event_id=c.event_id) }}">{{ c.artist_name }}</a>
+              <span class="rank-pill">#{{ c.rank_position }}</span>
+            </div>
+            <div class="small text-muted">{{ c.venue_name }}, {{ c.city }} · {{ c.event_date.strftime('%b %-d, %Y') if c.event_date }}</div>
+            <blockquote class="post-quote mb-0">“{{ c.notes }}”</blockquote>
+          </div>
+        {% endfor %}
       {% endif %}
     {% else %}
-      <a href="{{ url_for('auth.login', next=request.path) }}" class="btn btn-outline-dark">Log in to follow</a>
+      <div class="post text-center py-5">
+        <p class="h5 mb-2">No concerts yet</p>
+        {% if is_me %}
+          <p class="text-muted mb-3">Log a show you've been to and it will show up here.</p>
+          <a class="btn btn-dark" href="{{ url_for('concerts.concert_list') }}">Find a concert</a>
+        {% else %}
+          <p class="text-muted mb-0">{{ name }} hasn't logged any concerts.</p>
+        {% endif %}
+      </div>
     {% endif %}
   </div>
-</div>
 
-<h2 class="h5 mb-3">{{ 'Your' if is_me else name ~ "'s" }} concert rankings</h2>
-{% if concerts %}
-  <ol class="list-group list-group-numbered">
-    {% for c in concerts %}
-      <li class="list-group-item">
-        <a href="{{ url_for('concerts.concert_detail', event_id=c.event_id) }}" class="fw-semibold">{{ c.artist_name }}</a>
-        <span class="text-muted small">
-          · {{ c.event_date.strftime('%b %d, %Y') if c.event_date else '' }} · {{ c.venue_name }}, {{ c.city }}
-        </span>
-        {% if c.notes %}<div class="small mt-1">“{{ c.notes }}”</div>{% endif %}
-      </li>
-    {% endfor %}
-  </ol>
-{% else %}
-  <p class="text-muted">No concerts logged yet.</p>
-{% endif %}
+  {# ---- Sidebar: users who attended the same concerts (IN subquery) ---- #}
+  <aside class="col-lg-4">
+    <div class="card"><div class="card-body">
+      <h2 class="h6 fw-bold mb-1">Fans who were also there</h2>
+      <p class="small text-muted mb-3">Went to at least one of the same concerts as {{ 'you' if is_me else name }}.</p>
+      {% for u in shared_fans %}
+        <div class="mb-3">{{ user_chip(u, 36, (u.home_city ~ (', ' ~ u.home_state if u.home_state else '')) if u.home_city else none) }}</div>
+      {% else %}
+        <p class="text-muted small mb-0">
+          {% if concerts %}No one else has logged these concerts yet.{% else %}Log a concert to find fans who were there too.{% endif %}
+        </p>
+      {% endfor %}
+    </div></div>
+  </aside>
+</div>
 {% endblock %}

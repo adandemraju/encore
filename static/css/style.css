@@ -1,5 +1,146 @@
-/* Encore custom styles. Bootstrap handles most layout; add overrides here. */
+/* Encore theme: dark, music-app inspired. Bootstrap 5.3 dark mode + overrides.
+   base.html sets data-bs-theme="dark", so most components follow these variables. */
 
-.navbar-brand {
-  letter-spacing: 0.04em;
+:root,
+[data-bs-theme="dark"] {
+  --encore-bg: #121212;
+  --encore-surface: #181818;
+  --encore-surface-hover: #242424;
+  --encore-border: #2a2a2a;
+  --encore-accent: #1ed760;
+  --encore-accent-hover: #3be477;
+  --encore-muted: #a7a7a7;
+
+  --bs-body-bg: var(--encore-bg);
+  --bs-body-color: #ffffff;
+  --bs-secondary-color: var(--encore-muted);
+  --bs-border-color: var(--encore-border);
+  --bs-link-color: #ffffff;
+  --bs-link-color-rgb: 255, 255, 255;
+  --bs-link-hover-color: var(--encore-accent);
+  --bs-link-hover-color-rgb: 30, 215, 96;
+  --bs-body-font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
+
+body { letter-spacing: -0.01em; }
+a { text-decoration: none; }
+a:hover { text-decoration: underline; }
+.text-muted { color: var(--encore-muted) !important; }
+h1, h2, h3, .h1, .h2, .h3 { font-weight: 800; letter-spacing: -0.03em; }
+
+/* ---- Navbar ---- */
+.navbar { background: #000 !important; border-bottom: 1px solid var(--encore-border); }
+.navbar-brand { font-weight: 900; letter-spacing: -0.03em; color: var(--encore-accent) !important; font-size: 1.5rem; }
+.navbar .nav-link { color: var(--encore-muted); font-weight: 600; }
+.navbar .nav-link:hover, .navbar .nav-link.active { color: #fff !important; }
+
+/* ---- Cards / surfaces ---- */
+.card, .list-group-item {
+  background: var(--encore-surface);
+  border-color: var(--encore-border);
+}
+.card { border-radius: 12px; }
+.list-group-item-action:hover { background: var(--encore-surface-hover); }
+.list-group { border-radius: 12px; }
+
+/* ---- Buttons: existing btn-dark / btn-outline-dark map to accent pill buttons ---- */
+.btn { border-radius: 999px; font-weight: 700; }
+.btn-dark, .btn-primary {
+  --bs-btn-bg: var(--encore-accent); --bs-btn-border-color: var(--encore-accent);
+  --bs-btn-color: #000; --bs-btn-hover-color: #000; --bs-btn-active-color: #000;
+  --bs-btn-hover-bg: var(--encore-accent-hover); --bs-btn-hover-border-color: var(--encore-accent-hover);
+  --bs-btn-active-bg: var(--encore-accent); --bs-btn-active-border-color: var(--encore-accent);
+}
+.btn-dark:hover, .btn-primary:hover { transform: scale(1.03); }
+.btn-outline-dark, .btn-outline-secondary {
+  --bs-btn-color: #fff; --bs-btn-border-color: #727272;
+  --bs-btn-hover-bg: transparent; --bs-btn-hover-color: #fff; --bs-btn-hover-border-color: #fff;
+  --bs-btn-active-bg: transparent; --bs-btn-active-color: #fff;
+}
+.btn-outline-light { --bs-btn-border-color: #727272; }
+
+/* ---- Forms ---- */
+.form-control, .form-select {
+  background-color: #2a2a2a; border-color: transparent; color: #fff;
+}
+.form-control:focus, .form-select:focus {
+  background-color: #2a2a2a; color: #fff; border-color: #fff; box-shadow: none;
+}
+.form-control::placeholder { color: #8a8a8a; }
+
+/* ---- Tables and badges ---- */
+.table { --bs-table-bg: transparent; --bs-table-hover-bg: var(--encore-surface-hover); }
+.badge.text-bg-light { background: #2a2a2a !important; color: #fff !important; border-color: transparent !important; }
+.badge.text-bg-success { background: var(--encore-accent) !important; color: #000 !important; }
+.text-success { color: var(--encore-accent) !important; }
+
+/* ---- Avatars and user chips (templates/_social.html) ---- */
+.avatar {
+  --size: 40px;
+  width: var(--size); height: var(--size); flex: 0 0 var(--size);
+  border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: calc(var(--size) * 0.38); color: #fff;
+  background: linear-gradient(135deg, hsl(var(--hue), 65%, 45%), hsl(calc(var(--hue) + 40), 70%, 30%));
+  user-select: none;
+}
+.user-chip { display: inline-flex; align-items: center; gap: .6rem; color: #fff; min-width: 0; }
+.user-chip:hover { text-decoration: none; }
+.user-chip:hover .user-chip-name { text-decoration: underline; }
+.user-chip-text { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
+.user-chip-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.user-chip-handle { color: var(--encore-muted); font-size: .85rem; }
+
+/* ---- Feed posts ---- */
+.post { background: var(--encore-surface); border: 1px solid var(--encore-border); border-radius: 12px; padding: 1rem 1.1rem; }
+.post + .post { margin-top: .75rem; }
+.post:hover { background: var(--encore-surface-hover); }
+.post-time { color: var(--encore-muted); font-size: .85rem; white-space: nowrap; }
+.post-quote { border-left: 3px solid var(--encore-accent); padding-left: .75rem; margin: .6rem 0 0; color: #e5e5e5; }
+.concert-tile {
+  display: flex; align-items: center; gap: .75rem; margin-top: .7rem; padding: .6rem .75rem;
+  background: #222; border-radius: 8px; color: #fff;
+}
+.concert-tile:hover { background: #2c2c2c; text-decoration: none; }
+.concert-art {
+  width: 48px; height: 48px; flex: 0 0 48px; border-radius: 6px;
+  display: inline-flex; align-items: center; justify-content: center; font-weight: 900; color: #fff;
+  background: linear-gradient(135deg, hsl(var(--hue), 60%, 40%), hsl(calc(var(--hue) + 60), 65%, 22%));
+}
+.rank-pill { background: var(--encore-accent); color: #000; font-weight: 800; border-radius: 999px; padding: .1rem .55rem; font-size: .8rem; }
+
+/* ---- Profile header ---- */
+.profile-hero {
+  border-radius: 12px; padding: 2rem 1.5rem 1.5rem;
+  background: linear-gradient(180deg, hsl(var(--hue), 45%, 28%) 0%, var(--encore-surface) 100%);
+}
+.stat-num { font-size: 1.25rem; font-weight: 800; color: #fff; }
+.stat-label { color: var(--encore-muted); font-size: .85rem; }
+
+.section-title { font-weight: 800; font-size: 1.35rem; letter-spacing: -0.02em; }
+
+footer { border-color: var(--encore-border) !important; }
+
+/* ---- Feed tabs (Following / Everyone) ---- */
+.feed-tabs .nav-link { border-radius: 999px; color: #fff; background: #2a2a2a; font-weight: 700; margin-right: .5rem; padding: .35rem 1rem; }
+.feed-tabs .nav-link:hover { background: #333; text-decoration: none; }
+.feed-tabs .nav-link.active { background: #fff; color: #000; }
+
+/* ---- Profile: top-3 cards and track-list ranking ---- */
+.top-card { display: block; padding: .9rem; border-radius: 12px; background: var(--encore-surface); color: #fff; height: 100%; }
+.top-card:hover { background: var(--encore-surface-hover); text-decoration: none; }
+.top-card-art {
+  position: relative; display: flex; align-items: center; justify-content: center;
+  aspect-ratio: 1 / 1; border-radius: 8px; font-size: 3rem; font-weight: 900; color: #fff;
+  background: linear-gradient(135deg, hsl(var(--hue), 60%, 42%), hsl(calc(var(--hue) + 60), 65%, 20%));
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .5);
+}
+.top-card-rank {
+  position: absolute; left: .6rem; bottom: .5rem; font-size: 1rem;
+  background: var(--encore-accent); color: #000; border-radius: 999px; padding: .1rem .6rem;
+}
+.track-list { border-radius: 12px; overflow: hidden; }
+.track-row { display: flex; align-items: center; gap: .9rem; padding: .55rem .75rem; color: #fff; border-radius: 6px; }
+.track-row:hover { background: var(--encore-surface-hover); text-decoration: none; }
+.track-num { width: 1.75rem; text-align: right; color: var(--encore-muted); font-variant-numeric: tabular-nums; }
+.profile-hero .avatar { box-shadow: 0 8px 32px rgba(0, 0, 0, .5); }

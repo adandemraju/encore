@@ -1,0 +1,53 @@
+{# Shared social-style building blocks. Usage: {% from "_social.html" import avatar, user_chip %} #}
+
+{# Circle with the user's initials, colored per user. size: px #}
+{% macro avatar(user, size=40) -%}
+  {% set name = user.display_name or user.username %}
+  <span class="avatar" aria-hidden="true"
+        style="--size: {{ size }}px; --hue: {{ user.user_id|avatar_hue }};">{{ name|initials }}</span>
+{%- endmacro %}
+
+{# Square "cover art" tile for a concert: artist initials on a per-artist gradient. #}
+{% macro concert_art(artist_id, artist_name, size=48) -%}
+  <span class="concert-art" aria-hidden="true"
+        style="--hue: {{ artist_id|avatar_hue }}; width: {{ size }}px; height: {{ size }}px; flex-basis: {{ size }}px;">{{ artist_name|initials }}</span>
+{%- endmacro %}
+
+{# One feed post. `p` is a row from routes/main.py get_feed(). #}
+{% macro feed_post(p) -%}
+  <article class="post">
+    <div class="d-flex justify-content-between align-items-start gap-2">
+      {{ user_chip(p, 40) }}
+      <span class="post-time" title="{{ p.happened_at }}">{{ p.happened_at|timeago }}</span>
+    </div>
+    <p class="mb-0 mt-2">
+      {% if p.kind == 'attended' %}
+        went to <strong>{{ p.artist_name }}</strong>
+        {% if p.rank_position %}<span class="rank-pill ms-1">#{{ p.rank_position }} in their rankings</span>{% endif %}
+      {% else %}
+        wants to go to <strong>{{ p.artist_name }}</strong> <span class="ms-1">♡</span>
+      {% endif %}
+    </p>
+    {% if p.notes %}<blockquote class="post-quote mb-0">“{{ p.notes }}”</blockquote>{% endif %}
+    <a class="concert-tile" href="{{ url_for('concerts.concert_detail', event_id=p.event_id) }}">
+      {{ concert_art(p.artist_id, p.artist_name) }}
+      <span class="d-flex flex-column" style="min-width: 0;">
+        <span class="fw-bold text-truncate">{{ p.tour_name or p.artist_name }}</span>
+        <span class="small text-muted text-truncate">
+          {{ p.event_date.strftime('%b %-d, %Y') if p.event_date else 'Date TBA' }} · {{ p.venue_name }}, {{ p.city }}
+        </span>
+      </span>
+    </a>
+  </article>
+{%- endmacro %}
+
+{# Avatar + name + @handle, linking to the profile. #}
+{% macro user_chip(user, size=40, subtitle=none) -%}
+  <a href="{{ url_for('social.profile', user_id=user.user_id) }}" class="user-chip">
+    {{ avatar(user, size) }}
+    <span class="user-chip-text">
+      <span class="user-chip-name">{{ user.display_name or user.username }}</span>
+      <span class="user-chip-handle">@{{ user.username }}{% if subtitle %} · {{ subtitle }}{% endif %}</span>
+    </span>
+  </a>
+{%- endmacro %}

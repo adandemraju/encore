@@ -68,15 +68,18 @@ def profile(user_id):
     # Milestone 2: "View a user profile".
     user = _get_public_user(user_id)
 
+    # Derived counts (rule 11: computed, never stored).
     counts = query_one(
         "SELECT (SELECT COUNT(*) FROM follows WHERE follower_id = %s) AS following, "
-        "       (SELECT COUNT(*) FROM follows WHERE followee_id = %s) AS followers",
-        (user_id, user_id),
+        "       (SELECT COUNT(*) FROM follows WHERE followee_id = %s) AS followers, "
+        "       (SELECT COUNT(*) FROM wishlist WHERE user_id = %s) AS wishlisted",
+        (user_id, user_id, user_id),
     )
     concerts = query_all(
         """
         SELECT attended.event_id, attended.rank_position, attended.notes,
-               artist.name AS artist_name, venue.name AS venue_name, venue.city, event.event_date
+               artist.artist_id, artist.name AS artist_name, event.tour_name,
+               venue.name AS venue_name, venue.city, venue.state, event.event_date
         FROM attended
         JOIN event  ON attended.event_id = event.event_id
         JOIN artist ON event.artist_id   = artist.artist_id
@@ -86,6 +89,24 @@ def profile(user_id):
         """,
         (user_id,),
     )
+    # Milestone 2 section 8: "Find users who attended the same concerts" (IN subquery),
+    # excluding the profile's own user.
+    shared_fans = query_all(
+        f"""
+        SELECT DISTINCT {PUBLIC_USER_COLUMNS}
+        FROM user
+        JOIN attended ON user.user_id = attended.user_id
+        WHERE attended.event_id IN (
+            SELECT event_id
+            FROM attended
+            WHERE user_id = %s
+        )
+        AND user.user_id <> %s
+        ORDER BY user.username
+        LIMIT 12
+        """,
+        (user_id, user_id),
+    )
     is_me = current_user.is_authenticated and current_user.id == user_id
     i_follow = (current_user.is_authenticated and not is_me and query_one(
         "SELECT 1 AS yes FROM follows WHERE follower_id = %s AND followee_id = %s",
@@ -93,7 +114,7 @@ def profile(user_id):
     ) is not None)
 
     return render_template("profile.html", user=user, counts=counts, concerts=concerts,
-                           is_me=is_me, i_follow=i_follow)
+                           shared_fans=shared_fans, is_me=is_me, i_follow=i_follow)
 
 
 @bp.route("/users/<int:user_id>/following")

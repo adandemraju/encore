@@ -121,10 +121,12 @@ def concert_detail(event_id):
                artist.artist_id, artist.name AS artist_name,
                band.formed_year, solo_artist.birth_year,
                venue.name AS venue_name, venue.street_address, venue.city,
-               venue.state, venue.zip_code, venue.capacity
+               venue.state, venue.zip_code, venue.capacity,
+               event.created_by, creator.username AS creator_username
         FROM event
         JOIN artist ON event.artist_id = artist.artist_id
         JOIN venue  ON event.venue_id  = venue.venue_id
+        LEFT JOIN user creator ON event.created_by = creator.user_id   -- NULL = catalogue concert
         LEFT JOIN band        ON artist.artist_id = band.artist_id
         LEFT JOIN solo_artist ON artist.artist_id = solo_artist.artist_id
         WHERE event.event_id = %s
@@ -158,6 +160,13 @@ def concert_detail(event_id):
         (current_user.id, event_id),
     )
 
+    # Popularity: derived counts, computed not stored (business rule 11).
+    popularity = query_one(
+        "SELECT (SELECT COUNT(*) FROM attended WHERE event_id = %s) AS attendees, "
+        "       (SELECT COUNT(*) FROM wishlist WHERE event_id = %s) AS wishlisted",
+        (event_id, event_id),
+    )
+
     return render_template(
         "concert_detail.html",
         concert=concert, genres=genres,
@@ -166,4 +175,87 @@ def concert_detail(event_id):
         is_upcoming=bool(concert["event_date"] and concert["event_date"] > datetime.now()),
         on_wishlist=on_wishlist,
         attended_rank=attended["rank_position"] if attended else None,
+        popularity=popularity,
+        is_owner=current_user.is_authenticated and concert["created_by"] == current_user.id,
     )
+
+
+# Shared SELECT list for showing a concert in the trending tables.
+_CONCERT_LABEL = """event.event_id, event.event_date, artist.name AS artist_name,
+                    venue.name AS venue_name, venue.city"""
+
+
+@bp.route("/trending")
+def trending():
+    # Milestone 2 section 7: "Count users who attended each concert"
+    # (LEFT JOIN so concerts with zero attendees still count, as 0).
+    most_attended = query_all(f"""
+        SELECT {_CONCERT_LABEL}, COUNT(attended.user_id) AS attendance_count
+        FROM event
+        JOIN artist ON event.artist_id = artist.artist_id
+        JOIN venue  ON event.venue_id  = venue.venue_id
+        LEFT JOIN attended ON event.event_id = attended.event_id
+        GROUP BY event.event_id, event.event_date, artist.name, venue.name, venue.city
+        ORDER BY attendance_count DESC, event.event_date DESC
+        LIMIT 10
+    """)
+
+    # Milestone 2 section 7: "Count users who wishlisted each concert".
+    most_wishlisted = query_all(f"""
+        SELECT {_CONCERT_LABEL}, COUNT(wishlist.user_id) AS wishlist_count
+        FROM event
+        JOIN artist ON event.artist_id = artist.artist_id
+        JOIN venue  ON event.venue_id  = venue.venue_id
+        LEFT JOIN wishlist ON event.event_id = wishlist.event_id
+        GROUP BY event.event_id, event.event_date, artist.name, venue.name, venue.city
+        ORDER BY wishlist_count DESC, event.event_date ASC
+        LIMIT 10
+    """)
+
+    # Milestone 2 section 7: "Concerts attended by more than 10 users" (HAVING).
+    # The milestone query is the derived table `popular`; the outer JOIN only adds names.
+    over_ten = query_all(f"""
+        SELECT {_CONCERT_LABEL}, popular.attendance_count
+        FROM (
+            SELECT event_id, COUNT(user_id) AS attendance_count
+            FROM attended
+            GROUP BY event_id
+            HAVING COUNT(user_id) > 10
+        ) AS popular
+        JOIN event  ON popular.event_id = event.event_id
+        JOIN artist ON event.artist_id  = artist.artist_id
+        JOIN venue  ON event.venue_id   = venue.venue_id
+        ORDER BY popular.attendance_count DESC, event.event_date DESC
+    """)
+
+    # Milestone 2 section 8: "Concerts with above-average attendance"
+    # (nested subquery: AVG over per-concert COUNTs, compared in HAVING).
+    above_average = query_all(f"""
+        SELECT {_CONCERT_LABEL}, counts.attendance_count
+        FROM (
+            SELECT event_id, COUNT(user_id) AS attendance_count
+            FROM attended
+            GROUP BY event_id
+            HAVING COUNT(user_id) > (
+                SELECT AVG(concert_count)
+                FROM (
+                    SELECT COUNT(user_id) AS concert_count
+                    FROM attended
+                    GROUP BY event_id
+                ) AS concert_counts
+            )
+        ) AS counts
+        JOIN event  ON counts.event_id = event.event_id
+        JOIN artist ON event.artist_id = artist.artist_id
+        JOIN venue  ON event.venue_id  = venue.venue_id
+        ORDER BY counts.attendance_count DESC, event.event_date DESC
+    """)
+    # The average itself, shown on the page so the comparison is visible.
+    average = query_one("""
+        SELECT AVG(concert_count) AS avg_count
+        FROM (SELECT COUNT(user_id) AS concert_count FROM attended GROUP BY event_id) AS concert_counts
+    """)["avg_count"]
+
+    return render_template("trending.html", most_attended=most_attended,
+                           most_wishlisted=most_wishlisted, over_ten=over_ten,
+                           above_average=above_average, average=average)

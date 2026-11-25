@@ -1,18 +1,47 @@
 {% extends "base.html" %}
+{% from "_social.html" import feed_post %}
 {% block title %}Home{% endblock %}
 
 {% block content %}
-<div class="py-5 text-center">
-  <h1 class="display-5 fw-bold">Encore</h1>
-  <p class="lead text-muted mb-4">
-    Discover concerts, log the shows you've been to, rank your favorites,
-    and see what your friends are seeing.
-  </p>
-  <a class="btn btn-dark btn-lg" href="{{ url_for('concerts.concert_list') }}">Browse concerts</a>
-  {% if current_user.is_authenticated %}
-    <a class="btn btn-outline-dark btn-lg" href="{{ url_for('attendance.my_concerts') }}">My concerts</a>
-  {% else %}
-    <a class="btn btn-outline-dark btn-lg" href="{{ url_for('auth.register') }}">Create an account</a>
-  {% endif %}
+{% if not current_user.is_authenticated %}
+  {# ---- Logged-out hero ---- #}
+  <section class="py-5 mb-4">
+    <h1 class="display-4 fw-bold mb-3">Every show.<br><span class="text-success">Ranked.</span></h1>
+    <p class="lead text-muted mb-4" style="max-width: 36rem;">
+      Log the concerts you've been to, rank your favorites, build a wishlist,
+      and see what your friends are seeing.
+    </p>
+    <a class="btn btn-dark btn-lg me-2" href="{{ url_for('auth.register') }}">Sign up free</a>
+    <a class="btn btn-outline-dark btn-lg" href="{{ url_for('concerts.concert_list') }}">Browse concerts</a>
+  </section>
+{% endif %}
+
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    {% if current_user.is_authenticated %}
+      <h1 class="h3 mb-3">Home</h1>
+      <ul class="nav nav-pills feed-tabs mb-3">
+        <li class="nav-item">
+          <a class="nav-link {{ 'active' if tab == 'following' }}" href="{{ url_for('main.home') }}">Following</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link {{ 'active' if tab == 'everyone' }}" href="{{ url_for('main.home', tab='everyone') }}">Everyone</a>
+        </li>
+      </ul>
+    {% else %}
+      <h2 class="section-title mb-3">Happening on Encore</h2>
+    {% endif %}
+
+    {% for p in feed %}
+      {{ feed_post(p) }}
+    {% else %}
+      <div class="post text-center py-5">
+        <p class="h5 mb-2">Your feed is quiet</p>
+        <p class="text-muted mb-3">Follow people to see the concerts they go to and want to see.</p>
+        <a class="btn btn-dark" href="{{ url_for('social.people') }}">Find people</a>
+        <a class="btn btn-outline-dark ms-2" href="{{ url_for('main.home', tab='everyone') }}">See everyone</a>
+      </div>
+    {% endfor %}
+  </div>
 </div>
 {% endblock %}

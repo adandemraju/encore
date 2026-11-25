@@ -16,6 +16,19 @@
   {{ concert.tour_name or 'Concert' }} ·
   {{ concert.event_date.strftime('%A, %B %d, %Y') if concert.event_date else 'Date TBA' }}
 </p>
+{% if concert.created_by %}
+  <p class="small text-muted mb-3">
+    Added by <a href="{{ url_for('social.profile', user_id=concert.created_by) }}">@{{ concert.creator_username }}</a>
+    {% if is_owner %}
+      · <a href="{{ url_for('add_concert.edit', event_id=concert.event_id) }}" class="text-success">Edit</a>
+      · <form method="post" action="{{ url_for('add_concert.delete', event_id=concert.event_id) }}" class="d-inline"
+              onsubmit="return confirm('Delete this concert? This cannot be undone.');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-link btn-sm p-0 align-baseline text-danger">Delete</button>
+        </form>
+    {% endif %}
+  </p>
+{% endif %}
 
 {# ---- Actions. Wishlist only for upcoming shows (Milestone 1 rule 4). ---- #}
 <div class="mb-4">
@@ -81,6 +94,14 @@
         {% if concert.capacity %}
           <p class="text-muted small mb-0">Capacity {{ "{:,}".format(concert.capacity) }}</p>
         {% endif %}
+      </div>
+    </div>
+
+    {# ---- Popularity (COUNTs from attended / wishlist) ---- #}
+    <div class="card mb-4">
+      <div class="card-body d-flex gap-4">
+        <div><div class="h5 mb-0">{{ popularity.attendees }}</div><div class="small text-muted">Encore users went</div></div>
+        <div><div class="h5 mb-0">{{ popularity.wishlisted }}</div><div class="small text-muted">want to go</div></div>
       </div>
     </div>
 

@@ -60,9 +60,18 @@ Flask was selected over Django because the database already exists, has composit
 - [ ] Independent SQL export to private storage (deferred by user).
 - [x] Phase 3 authentication (2026-11-24): users.py (LoginManager, User, loader), register (scrypt hash, server-side validation, US state dropdown from constants.py, duplicate check + IntegrityError 1062), login by username or email (uniform error, dummy-hash timing, safe ?next, remember-me 14 days), POST logout, @login_required on /my-concerts and /wishlist. Test account `ananya_test` (user_id 27) registered by user via browser. user_id 26 was consumed by a rejected test INSERT (harmless AUTO_INCREMENT gap).
 - [x] Phase 4a-4c (2026-11-24): /concerts browse+search/filter/sort, /concerts/<id> detail (band/solo, genres, venue, setlist), wishlist add/view/remove. database/upcoming_events.sql run by user as root: 5 SYNTHETIC 2027 events (event_id 9-13; Coldplay x3, Rick Astley x2) so rule 4 can be demoed. is_encore is 0 on all 91 existing setlist rows.
-- [ ] Planned after Phase 4: setlist.fm/MusicBrainz import script for ~10-15 popular tours since 2020 (user approved option A: after Phase 4). Needs setlist.fm API key in .env; generate SQL for review, never auto-run.
+- [x] DONE 2026-11-24: database/import_setlistfm.py applied (312 statements, one transaction): +15 artists, +62 US venues, +80 real events (event_id 94-173, 16 tours x 5 US shows, 2021-06 to 2025-11), +2,237 setlist songs (76 encores). database/ticket_prices.sql applied: approximate per-tour average prices with sources; Foo Fighters left NULL. AUTO_INCREMENT gap 14-93 from a rolled-back test run (harmless). Imported events have 0 attendance/wishlist rows. Originally planned after Phase 4: setlist.fm/MusicBrainz import script for ~10-15 popular tours since 2020 (user approved option A: after Phase 4). Needs setlist.fm API key in .env; generate SQL for review, never auto-run.
 - [x] Phase 4 complete (2026-11-24): attendance with chosen rank + reorder, social/profiles, /users People search. Second test account ananya_test2 exists.
-- [ ] Phase 5: aggregation + subqueries, CHECK constraints + ranking procedure, tests, production deployment, report and demo.
+- [x] Phase 5 complete (2026-11-24): all 31 Milestone 2 items integrated in the app (trending page, fans-also-there, CHECK constraints, updateConcertRanking via CALL).
+- [x] database/simulate_activity.py applied 2026-11-24 (seed 4750): SYNTHETIC +124 attended (users 1-25, imported past shows, region-weighted, ranks appended) and +31 wishlist (2027 events only). Totals: attended 226, wishlist 107; rank check clean.
+- [x] database/rebalance_popularity.py applied 2026-11-24 (seed 4751, user-approved): deleted 75 Milestone 2 seed wishlist rows on past events (rule 4 fix) and 75 seed attended rows on 2024 Coldplay shows, renumbered seed ranks (ROW_NUMBER), added 40 SYNTHETIC users concertfan26-65 (NULL password) with 238 attended (Taylor/Olivia/Harry-weighted) + 29 wishlist (2027 only). Totals: users 67, attended 389, wishlist 61. Milestone 2's 394-row counts no longer match; report must describe current data. New users are user_id 109-148 (29-108 consumed by rolled-back test runs; harmless gap).
+- [x] database/us_only.sql applied 2026-11-24 (user chose fully US-only, resolves rule 9 discrepancy): synthetic 2027 events 9-13 moved to US venues (SoFi, MetLife, Soldier Field, MSG, Crypto.com); Milestone 2 events 1-8 (non-US 2024 Coldplay) deleted with 91 setlist songs + 27 attended; ranks renumbered; foreign venues 1-5 deleted. Now 85 events / 62 venues, all US. ananya_test lost its 2 logs. Section 8 notes about non-US venues and Sydney are now historical.
+- [x] database/activity_touchup.py applied 2026-11-24 (seed 4752): SYNTHETIC users' attended/wishlist timestamps spread from join date to now (UTC); +354 follows weighted by shared concerts (total 430), ananya_test follows 11.
+- [x] User-submitted concerts (2026-11-24, routes/add_concert.py, /concerts/new, @login_required): existing or NEW artist (band XOR solo, genres, mbid NULL) and venue (US state, 5-digit ZIP, 10-digit phone), date, tour, price, optional setlist ("Encore" line marks encores); ONE transaction; duplicate (artist, venue, day) redirects to existing event; past -> attendance.log, upcoming -> detail. No created_by column, so no edit/delete (rule 6). Tested with rolled-back transactions.
+- [x] SCHEMA CHANGE 2026-11-24 (user ran database/event_created_by.sql as root): event.created_by INT NULL, FK fk_event_created_by -> user ON DELETE SET NULL. NULL = catalogue concert (read-only in app). #178 assigned to ananya_test. Must appear in final ER diagram/schema + report.
+- [x] Edit/delete user-added concerts (routes/add_concert.py edit/delete, templates/edit_concert.html): creator only (403 otherwise); tour/price/setlist always editable; artist/venue/date locked once another user logged/wishlisted it; creator's own rows can't flip past/upcoming (rule 4); dup check (rule 1); delete only with no other fans, removes creator's attended (ranks closed) + wishlist + setlist in one transaction with event row FOR UPDATE; NO ACTION FK safety net (errno 1217/1451) verified.
+- [ ] Social UI (approved 2026-11-24, Spotify-inspired dark theme): A theme+avatars DONE, B home feed (UNION ALL, Following/Everyone tabs, routes/main.py) DONE, C profile redesign DONE, D fan reviews on concert pages, E who-to-follow.
+- [ ] Next: Phase 6 testing, + ranking procedure, tests, production deployment, report and demo.
 - [ ] Milestone documents not yet in docs/; requested from user.
 
 Do not restart the project or recreate the database. The backend connection is already working.
@@ -268,14 +277,14 @@ Milestone 2 contains ten SQL sections. Table creation and initial inserts are al
 
 ### 7. Aggregation and GROUP BY (planned)
 
-- [ ] Count users attending each concert (LEFT JOIN, COUNT, GROUP BY).
-- [ ] Count users wishlisting each concert (LEFT JOIN, COUNT, GROUP BY).
-- [ ] Find concerts attended by more than 10 users (HAVING).
+- [x] Count users attending each concert (LEFT JOIN, COUNT, GROUP BY) (routes/concerts.py trending; also per-concert counts on detail page).
+- [x] Count users wishlisting each concert (LEFT JOIN, COUNT, GROUP BY) (routes/concerts.py trending).
+- [x] Find concerts attended by more than 10 users (HAVING) (trending 'Big crowds'; milestone query kept as derived table).
 
 ### 8. Subqueries (planned)
 
-- [ ] Find users who attended the same concerts using IN; exclude current user.
-- [ ] Find concerts with above-average attendance using nested subquery, AVG, COUNT, GROUP BY, HAVING.
+- [x] Find users who attended the same concerts using IN; exclude current user (routes/social.py profile 'Fans who were also there', LIMIT 12).
+- [x] Find concerts with above-average attendance using nested subquery, AVG, COUNT, GROUP BY, HAVING (trending; average shown on page).
 
 ### 9. CHECK constraints (planned; verified NOT present in live DB 2026-11-24)
 

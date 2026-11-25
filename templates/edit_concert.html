@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "_form_helpers.html" import render_field %}
+{% block title %}Edit concert{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <a href="{{ url_for('concerts.concert_detail', event_id=concert.event_id) }}" class="small">&larr; Back to concert</a>
+    <h1 class="h3 mt-2 mb-4">Edit concert</h1>
+
+    <form method="post" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="card card-body mb-4">
+        <h2 class="h5 mb-3">Artist, venue and date</h2>
+        {% if locked %}
+          {# Other fans depend on these, so they are shown read-only. The server
+             re-checks this inside the transaction, so editing the hidden values is refused. #}
+          <div class="alert alert-secondary small mb-3">
+            🔒 Other fans have logged or wishlisted this concert, so its artist, venue and date are locked.
+          </div>
+          {% for field in (form.artist_choice, form.venue_choice) %}
+            <div class="mb-3">
+              <div class="form-label">{{ field.label.text }}</div>
+              <div class="fw-semibold">{{ dict(field.choices)[field.data] }}</div>
+              <input type="hidden" name="{{ field.name }}" value="{{ field.data }}">
+            </div>
+          {% endfor %}
+          <div class="mb-0">
+            <div class="form-label">Date</div>
+            <div class="fw-semibold">{{ form.event_date.data.strftime('%B %-d, %Y') }}</div>
+            <input type="hidden" name="event_date" value="{{ form.event_date.data }}">
+          </div>
+        {% else %}
+          {{ render_field(form.artist_choice) }}
+          {{ render_field(form.venue_choice) }}
+          {{ render_field(form.event_date, type="date") }}
+          <div class="form-text">Need a new artist or venue? Delete this concert and add it again.</div>
+        {% endif %}
+      </div>
+
+      <div class="card card-body mb-4">
+        <h2 class="h5 mb-3">Details</h2>
+        <div class="row">
+          <div class="col-md-8">{{ render_field(form.tour_name, maxlength=255) }}</div>
+          <div class="col-md-4">{{ render_field(form.ticket_price, min=0, step="0.01") }}</div>
+        </div>
+        {{ render_field(form.setlist, rows=10) }}
+      </div>
+
+      <button type="submit" class="btn btn-dark btn-lg">Save changes</button>
+      <a href="{{ url_for('concerts.concert_detail', event_id=concert.event_id) }}" class="btn btn-outline-dark btn-lg ms-2">Cancel</a>
+    </form>
+  </div>
+</div>
+{% endblock %}
