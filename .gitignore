@@ -1,0 +1,16 @@
+# Database credentials
+.env
+.env.*
+!.env.example
+
+# Local VS Code settings
+.vscode/
+
+# SQLTools session files
+*.session.sql
+
+# Mac system files
+.DS_Store
+
+# Google Cloud credentials
+application_default_credentials.json
