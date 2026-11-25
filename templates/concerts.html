@@ -68,7 +68,9 @@
         {% for c in concerts %}
           <tr>
             <td class="text-nowrap">{{ c.event_date.strftime('%b %d, %Y') if c.event_date else '—' }}</td>
-            <td class="fw-semibold">{{ c.artist_name }}</td>
+            <td class="fw-semibold">
+              <a href="{{ url_for('concerts.concert_detail', event_id=c.event_id) }}">{{ c.artist_name }}</a>
+            </td>
             <td>{{ c.tour_name or '—' }}</td>
             <td>{{ c.venue_name }}</td>
             <td>{{ c.city }}</td>

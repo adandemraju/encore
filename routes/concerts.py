@@ -4,9 +4,9 @@ Tables: event, artist, venue, artist_genre, band, solo_artist, setlist_song.
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
 
-from flask import Blueprint, flash, render_template, request
+from flask import Blueprint, abort, flash, render_template, request
 
-from db import query_all
+from db import query_all, query_one
 
 bp = Blueprint("concerts", __name__)
 
@@ -102,9 +102,53 @@ def concert_list():
         "SELECT DISTINCT genre FROM artist_genre ORDER BY genre")]
 
     return render_template(
-        "concerts.html",
+        "concerts.html",  # see concert_detail below for a single event
         concerts=concerts, cities=cities, genres=genres,
         sort_options=SORT_OPTIONS, now=datetime.now(),
         filters={"q": q, "city": city, "genre": genre, "sort": sort, "max_price": raw_price},
         any_filter=bool(q or city or genre or max_price is not None),
+    )
+
+
+@bp.route("/concerts/<int:event_id>")
+def concert_detail(event_id):
+    # One event with its artist and venue. LEFT JOIN band / solo_artist: an artist
+    # is in exactly one of them (business rule 7), so one side is always NULL.
+    concert = query_one(
+        """
+        SELECT event.event_id, event.event_date, event.tour_name, event.ticket_price_usd,
+               artist.artist_id, artist.name AS artist_name,
+               band.formed_year, solo_artist.birth_year,
+               venue.name AS venue_name, venue.street_address, venue.city,
+               venue.state, venue.zip_code, venue.capacity
+        FROM event
+        JOIN artist ON event.artist_id = artist.artist_id
+        JOIN venue  ON event.venue_id  = venue.venue_id
+        LEFT JOIN band        ON artist.artist_id = band.artist_id
+        LEFT JOIN solo_artist ON artist.artist_id = solo_artist.artist_id
+        WHERE event.event_id = %s
+        """,
+        (event_id,),
+    )
+    if concert is None:
+        abort(404)
+
+    genres = [r["genre"] for r in query_all(
+        "SELECT genre FROM artist_genre WHERE artist_id = %s ORDER BY genre",
+        (concert["artist_id"],),
+    )]
+
+    # Milestone 2: "View a concert setlist", ordered by position.
+    setlist = query_all(
+        "SELECT position, song_title, is_encore FROM setlist_song "
+        "WHERE event_id = %s ORDER BY position",
+        (event_id,),
+    )
+
+    return render_template(
+        "concert_detail.html",
+        concert=concert, genres=genres,
+        main_set=[s for s in setlist if not s["is_encore"]],
+        encore=[s for s in setlist if s["is_encore"]],
+        is_upcoming=bool(concert["event_date"] and concert["event_date"] > datetime.now()),
     )

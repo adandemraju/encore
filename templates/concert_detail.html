@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}{{ concert.artist_name }}{% endblock %}
+
+{% block content %}
+<a href="{{ url_for('concerts.concert_list') }}" class="small text-decoration-none">&larr; All concerts</a>
+
+<div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+  <h1 class="h2 mb-0">{{ concert.artist_name }}</h1>
+  {% if is_upcoming %}
+    <span class="badge text-bg-success">Upcoming</span>
+  {% else %}
+    <span class="badge text-bg-secondary">Past</span>
+  {% endif %}
+</div>
+<p class="lead text-muted mb-4">
+  {{ concert.tour_name or 'Concert' }} ·
+  {{ concert.event_date.strftime('%A, %B %d, %Y') if concert.event_date else 'Date TBA' }}
+</p>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    {# ---- Artist: band vs solo artist (band / solo_artist tables) ---- #}
+    <div class="card mb-4">
+      <div class="card-body">
+        <h2 class="h6 text-uppercase text-muted">Artist</h2>
+        <p class="h5 mb-1">{{ concert.artist_name }}</p>
+        <p class="mb-2">
+          {% if concert.formed_year is not none %}
+            Band · formed {{ concert.formed_year }}
+          {% elif concert.birth_year is not none %}
+            Solo artist · born {{ concert.birth_year }}
+          {% else %}
+            Artist
+          {% endif %}
+        </p>
+        {% for g in genres %}
+          <span class="badge rounded-pill text-bg-light border">{{ g }}</span>
+        {% endfor %}
+      </div>
+    </div>
+
+    {# ---- Venue ---- #}
+    <div class="card mb-4">
+      <div class="card-body">
+        <h2 class="h6 text-uppercase text-muted">Venue</h2>
+        <p class="h5 mb-1">{{ concert.venue_name }}</p>
+        <p class="mb-1">
+          {{ concert.street_address or '' }}<br>
+          {{ concert.city }}{{ ', ' ~ concert.state if concert.state }} {{ concert.zip_code or '' }}
+        </p>
+        {% if concert.capacity %}
+          <p class="text-muted small mb-0">Capacity {{ "{:,}".format(concert.capacity) }}</p>
+        {% endif %}
+      </div>
+    </div>
+
+    {# ---- Ticket ---- #}
+    <div class="card mb-4">
+      <div class="card-body">
+        <h2 class="h6 text-uppercase text-muted">Ticket price</h2>
+        <p class="h5 mb-0">
+          {{ "$%.2f"|format(concert.ticket_price_usd) if concert.ticket_price_usd is not none else 'Not listed' }}
+        </p>
+      </div>
+    </div>
+  </div>
+
+  {# ---- Setlist (setlist_song, ordered by position) ---- #}
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-body">
+        <h2 class="h6 text-uppercase text-muted">Setlist</h2>
+        {% if main_set or encore %}
+          <ol class="mb-0">
+            {% for song in main_set %}
+              <li value="{{ song.position }}">{{ song.song_title }}</li>
+            {% endfor %}
+          </ol>
+          {% if encore %}
+            <h3 class="h6 text-uppercase text-muted mt-3">Encore</h3>
+            <ol class="mb-0">
+              {% for song in encore %}
+                <li value="{{ song.position }}">{{ song.song_title }}</li>
+              {% endfor %}
+            </ol>
+          {% endif %}
+        {% elif is_upcoming %}
+          <p class="text-muted mb-0">The setlist will be available after the show.</p>
+        {% else %}
+          <p class="text-muted mb-0">No setlist recorded for this concert.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
