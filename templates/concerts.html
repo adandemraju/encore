@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Concerts{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-3">Concerts</h1>
+
+{# GET form: filters live in the URL, so results can be bookmarked/shared.
+   GET is read-only, so no CSRF token is needed. #}
+<form method="get" action="{{ url_for('concerts.concert_list') }}" class="card card-body mb-4">
+  <div class="row g-3 align-items-end">
+    <div class="col-md-3">
+      <label for="q" class="form-label">Artist</label>
+      <input type="search" id="q" name="q" value="{{ filters.q }}" maxlength="100"
+             class="form-control" placeholder="e.g. Coldplay">
+    </div>
+    <div class="col-6 col-md-2">
+      <label for="city" class="form-label">City</label>
+      <select id="city" name="city" class="form-select">
+        <option value="">Any</option>
+        {% for c in cities %}
+          <option value="{{ c }}" {{ 'selected' if c == filters.city }}>{{ c }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-md-2">
+      <label for="genre" class="form-label">Genre</label>
+      <select id="genre" name="genre" class="form-select">
+        <option value="">Any</option>
+        {% for g in genres %}
+          <option value="{{ g }}" {{ 'selected' if g == filters.genre }}>{{ g }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-md-2">
+      <label for="max_price" class="form-label">Max price ($)</label>
+      <input type="number" id="max_price" name="max_price" value="{{ filters.max_price }}"
+             min="0" step="0.01" class="form-control" placeholder="Any">
+    </div>
+    <div class="col-6 col-md-3">
+      <label for="sort" class="form-label">Sort by</label>
+      <select id="sort" name="sort" class="form-select">
+        {% for key, (label, _sql) in sort_options.items() %}
+          <option value="{{ key }}" {{ 'selected' if key == filters.sort }}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+  </div>
+  <div class="mt-3">
+    <button type="submit" class="btn btn-dark">Apply</button>
+    {% if any_filter %}
+      <a href="{{ url_for('concerts.concert_list') }}" class="btn btn-link">Clear filters</a>
+    {% endif %}
+  </div>
+</form>
+
+<p class="text-muted small">{{ concerts|length }} concert{{ '' if concerts|length == 1 else 's' }} found</p>
+
+{% if concerts %}
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead>
+        <tr>
+          <th>Date</th><th>Artist</th><th>Tour</th><th>Venue</th><th>City</th>
+          <th class="text-end">Price</th><th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in concerts %}
+          <tr>
+            <td class="text-nowrap">{{ c.event_date.strftime('%b %d, %Y') if c.event_date else '—' }}</td>
+            <td class="fw-semibold">{{ c.artist_name }}</td>
+            <td>{{ c.tour_name or '—' }}</td>
+            <td>{{ c.venue_name }}</td>
+            <td>{{ c.city }}</td>
+            <td class="text-end">{{ "$%.2f"|format(c.ticket_price_usd) if c.ticket_price_usd is not none else '—' }}</td>
+            <td>
+              {% if c.event_date and c.event_date > now %}
+                <span class="badge text-bg-success">Upcoming</span>
+              {% else %}
+                <span class="badge text-bg-secondary">Past</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="text-center text-muted py-5">
+    <p class="mb-2">No concerts match those filters.</p>
+    <a href="{{ url_for('concerts.concert_list') }}">Clear filters</a>
+  </div>
+{% endif %}
+{% endblock %}
