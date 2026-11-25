@@ -14,3 +14,8 @@
 
 # Google Cloud credentials
 application_default_credentials.json
+
+# Python
+.venv/
+__pycache__/
+*.pyc
