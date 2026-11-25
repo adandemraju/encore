@@ -37,10 +37,25 @@
           {{ nav_link('attendance.my_concerts', 'My Concerts') }}
           {{ nav_link('wishlist.wishlist', 'Wishlist') }}
         </ul>
-        {# Phase 3 will swap these for the logged-in user's name + Logout #}
-        <ul class="navbar-nav">
-          {{ nav_link('auth.login', 'Log in') }}
-          {{ nav_link('auth.register', 'Register') }}
+        <ul class="navbar-nav align-items-md-center">
+          {% if current_user.is_authenticated %}
+            <li class="nav-item">
+              <a class="nav-link {{ 'active' if request.endpoint == 'social.profile' and request.view_args.user_id == current_user.id }}"
+                 href="{{ url_for('social.profile', user_id=current_user.id) }}">
+                {{ current_user.display_name }}
+              </a>
+            </li>
+            <li class="nav-item">
+              {# Logout is a POST form (with CSRF token), not a link #}
+              <form method="post" action="{{ url_for('auth.logout') }}" class="d-inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-outline-light btn-sm ms-md-2">Log out</button>
+              </form>
+            </li>
+          {% else %}
+            {{ nav_link('auth.login', 'Log in') }}
+            {{ nav_link('auth.register', 'Register') }}
+          {% endif %}
         </ul>
       </div>
     </div>
