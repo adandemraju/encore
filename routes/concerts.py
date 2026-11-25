@@ -152,6 +152,12 @@ def concert_detail(event_id):
         (current_user.id, event_id),
     ) is not None
 
+    # Has the logged-in user logged this concert? If so, at what rank?
+    attended = current_user.is_authenticated and query_one(
+        "SELECT rank_position FROM attended WHERE user_id = %s AND event_id = %s",
+        (current_user.id, event_id),
+    )
+
     return render_template(
         "concert_detail.html",
         concert=concert, genres=genres,
@@ -159,4 +165,5 @@ def concert_detail(event_id):
         encore=[s for s in setlist if s["is_encore"]],
         is_upcoming=bool(concert["event_date"] and concert["event_date"] > datetime.now()),
         on_wishlist=on_wishlist,
+        attended_rank=attended["rank_position"] if attended else None,
     )

@@ -59,7 +59,9 @@ Flask was selected over Django because the database already exists, has composit
 - [ ] Commit CLAUDE.md (still untracked as of 2026-11-24).
 - [ ] Independent SQL export to private storage (deferred by user).
 - [x] Phase 3 authentication (2026-11-24): users.py (LoginManager, User, loader), register (scrypt hash, server-side validation, US state dropdown from constants.py, duplicate check + IntegrityError 1062), login by username or email (uniform error, dummy-hash timing, safe ?next, remember-me 14 days), POST logout, @login_required on /my-concerts and /wishlist. Test account `ananya_test` (user_id 27) registered by user via browser. user_id 26 was consumed by a rejected test INSERT (harmless AUTO_INCREMENT gap).
-- [ ] All core features, CHECK constraints + ranking procedure, tests, production deployment, report and demo.
+- [x] Phase 4a-4c (2026-11-24): /concerts browse+search/filter/sort, /concerts/<id> detail (band/solo, genres, venue, setlist), wishlist add/view/remove. database/upcoming_events.sql run by user as root: 5 SYNTHETIC 2027 events (event_id 9-13; Coldplay x3, Rick Astley x2) so rule 4 can be demoed. is_encore is 0 on all 91 existing setlist rows.
+- [ ] Planned after Phase 4: setlist.fm/MusicBrainz import script for ~10-15 popular tours since 2020 (user approved option A: after Phase 4). Needs setlist.fm API key in .env; generate SQL for review, never auto-run.
+- [ ] Remaining core features (4d attendance, 4e social), CHECK constraints + ranking procedure, tests, production deployment, report and demo.
 - [ ] Milestone documents not yet in docs/; requested from user.
 
 Do not restart the project or recreate the database. The backend connection is already working.
@@ -228,16 +230,16 @@ Milestone 2 contains ten SQL sections. Table creation and initial inserts are al
 
 - [x] Initial dataset populated.
 - [x] Register new user (routes/auth.py register, tested 2026-11-24).
-- [ ] Record attended concert.
-- [ ] Add concert to wishlist.
+- [x] Record attended concert (routes/attendance.py log; user picks rank, INSERT...SELECT enforces past-only rule 4).
+- [x] Add concert to wishlist (routes/wishlist.py add; INSERT...SELECT enforces upcoming-only rule 4).
 - [ ] Follow another user.
 
 ### 3. SELECT and JOIN (planned)
 
-- [ ] Browse concerts with artist and venue information.
-- [ ] View concert setlist ordered by position.
-- [ ] View user's attended concerts and rankings.
-- [ ] View user's wishlist.
+- [x] Browse concerts with artist and venue information (routes/concerts.py concert_list).
+- [x] View concert setlist ordered by position (routes/concerts.py concert_detail).
+- [x] View user's attended concerts and rankings (routes/attendance.py my_concerts).
+- [x] View user's wishlist (routes/wishlist.py wishlist).
 - [ ] View user profile.
 - [ ] View users someone follows.
 - [ ] View user's followers.
@@ -245,23 +247,23 @@ Milestone 2 contains ten SQL sections. Table creation and initial inserts are al
 ### 4. Update data (planned)
 
 - [ ] Update profile: display_name, home_city, home_state.
-- [ ] Update concert review: notes, attended_with.
-- [ ] Update concert ranking.
+- [x] Update concert review: notes, attended_with (+ seat_section) (routes/attendance.py edit).
+- [x] Update concert ranking (routes/attendance.py _move_rank / rerank; transaction + SELECT ... FOR UPDATE shifts others; final single-row UPDATE to be swapped for CALL updateConcertRanking in Phase 5).
 
 ### 5. Delete data (planned)
 
-- [ ] Remove concert from wishlist.
-- [ ] Remove attended concert.
+- [x] Remove concert from wishlist (routes/wishlist.py remove).
+- [x] Remove attended concert (routes/attendance.py remove; ranks below shift up in same transaction).
 - [ ] Unfollow another user.
 
 ### 6. Search, filter and sort (planned)
 
-- [ ] Search by artist with LIKE.
-- [ ] Filter by city.
-- [ ] Filter by genre using artist_genre.
-- [ ] Filter by maximum ticket price.
-- [ ] Sort by date descending.
-- [ ] Sort by price ascending.
+- [x] Search by artist with LIKE (wildcards escaped).
+- [x] Filter by city.
+- [x] Filter by genre using artist_genre.
+- [x] Filter by maximum ticket price.
+- [x] Sort by date descending (allowlisted SORT_OPTIONS).
+- [x] Sort by price ascending.
 
 ### 7. Aggregation and GROUP BY (planned)
 

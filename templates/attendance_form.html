@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_form_helpers.html" import render_field %}
+{% block title %}{{ 'Log concert' if mode == 'log' else 'Edit review' }}{% endblock %}
+
+{# Shared by "log attended" and "edit review". #}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-8 col-lg-6">
+    <h1 class="h3 mb-1">{{ 'Log this concert' if mode == 'log' else 'Edit your review' }}</h1>
+    <p class="text-muted mb-4">
+      {{ concert.artist_name }} · {{ concert.event_date.strftime('%b %d, %Y') if concert.event_date else '' }}
+      · {{ concert.venue_name }}, {{ concert.city }}
+    </p>
+
+    <form method="post" novalidate>
+      {{ form.hidden_tag() }}
+      {{ render_field(form.notes, rows=4, placeholder="What made it memorable?") }}
+      {{ render_field(form.attended_with, placeholder="e.g. Friends, Family") }}
+      {{ render_field(form.seat_section, placeholder="e.g. Floor, Section 112") }}
+
+      {% if mode == 'log' %}
+        {{ render_field(form.rank, style="max-width: 10rem;") }}
+        <p class="text-muted small mt-n2">Concerts at or below that rank move down one.</p>
+      {% endif %}
+      <button type="submit" class="btn btn-dark">{{ 'Log concert' if mode == 'log' else 'Save review' }}</button>
+      <a href="{{ url_for('attendance.my_concerts') if mode == 'edit' else url_for('concerts.concert_detail', event_id=concert.event_id) }}"
+         class="btn btn-link">Cancel</a>
+    </form>
+  </div>
+</div>
+{% endblock %}

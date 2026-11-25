@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}My Concerts{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-1">My concerts</h1>
+<p class="text-muted mb-4">Ranked from your favorite (#1) down.</p>
+
+{% if concerts %}
+  <div class="list-group">
+    {% for c in concerts %}
+      <div class="list-group-item py-3">
+        <div class="d-flex gap-3">
+          <div class="fs-3 fw-bold text-muted" style="min-width: 2.5rem;">#{{ c.rank_position }}</div>
+          <div class="flex-grow-1">
+            <div class="d-flex flex-wrap justify-content-between gap-2">
+              <div>
+                <a href="{{ url_for('concerts.concert_detail', event_id=c.event_id) }}" class="fw-semibold">{{ c.artist_name }}</a>
+                <div class="text-muted small">
+                  {{ c.event_date.strftime('%b %d, %Y') if c.event_date else '' }} · {{ c.venue_name }}, {{ c.city }}
+                </div>
+              </div>
+              <div class="d-flex flex-wrap gap-1 align-items-start">
+                {% if concerts|length > 1 %}
+                  <form method="post" action="{{ url_for('attendance.rerank', event_id=c.event_id) }}" class="d-flex gap-1">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <select name="rank" class="form-select form-select-sm" aria-label="New rank for {{ c.artist_name }}" style="width: auto;">
+                      {% for i in range(1, concerts|length + 1) %}
+                        <option value="{{ i }}" {{ 'selected' if i == c.rank_position }}>#{{ i }}</option>
+                      {% endfor %}
+                    </select>
+                    <button type="submit" class="btn btn-sm btn-outline-secondary">Move</button>
+                  </form>
+                {% endif %}
+                <a href="{{ url_for('attendance.edit', event_id=c.event_id) }}" class="btn btn-sm btn-outline-dark">Edit review</a>
+                <form method="post" action="{{ url_for('attendance.remove', event_id=c.event_id) }}" class="d-inline"
+                      onsubmit="return confirm('Remove this concert from your list?');">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                </form>
+              </div>
+            </div>
+            {% if c.notes %}<p class="mb-1 mt-2">“{{ c.notes }}”</p>{% endif %}
+            <div class="small text-muted">
+              {% if c.attended_with %}With {{ c.attended_with }}{% endif %}
+              {% if c.attended_with and c.seat_section %} · {% endif %}
+              {% if c.seat_section %}Seat: {{ c.seat_section }}{% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="text-center text-muted py-5">
+    <p class="mb-2">You haven't logged any concerts yet.</p>
+    <a href="{{ url_for('concerts.concert_list') }}">Find a concert you've been to</a>
+  </div>
+{% endif %}
+{% endblock %}

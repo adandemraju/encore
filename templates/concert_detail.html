@@ -12,10 +12,40 @@
     <span class="badge text-bg-secondary">Past</span>
   {% endif %}
 </div>
-<p class="lead text-muted mb-4">
+<p class="lead text-muted mb-3">
   {{ concert.tour_name or 'Concert' }} ·
   {{ concert.event_date.strftime('%A, %B %d, %Y') if concert.event_date else 'Date TBA' }}
 </p>
+
+{# ---- Actions. Wishlist only for upcoming shows (Milestone 1 rule 4). ---- #}
+<div class="mb-4">
+  {% if is_upcoming %}
+    {% if not current_user.is_authenticated %}
+      <a href="{{ url_for('auth.login', next=request.path) }}" class="btn btn-outline-dark">Log in to add to wishlist</a>
+    {% elif on_wishlist %}
+      <form method="post" action="{{ url_for('wishlist.remove', event_id=concert.event_id) }}" class="d-inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <span class="text-success me-2">✓ On your wishlist</span>
+        <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+      </form>
+    {% else %}
+      <form method="post" action="{{ url_for('wishlist.add', event_id=concert.event_id) }}" class="d-inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-dark">♡ Add to wishlist</button>
+      </form>
+    {% endif %}
+  {% else %}
+    {# Past show: can be logged as attended (rule 4) #}
+    {% if not current_user.is_authenticated %}
+      <a href="{{ url_for('auth.login', next=request.path) }}" class="btn btn-outline-dark">Log in to log this concert</a>
+    {% elif attended_rank %}
+      <span class="text-success me-2">✓ You were there · #{{ attended_rank }} in your rankings</span>
+      <a href="{{ url_for('attendance.edit', event_id=concert.event_id) }}" class="btn btn-sm btn-outline-dark">Edit review</a>
+    {% else %}
+      <a href="{{ url_for('attendance.log', event_id=concert.event_id) }}" class="btn btn-dark">✓ I was there</a>
+    {% endif %}
+  {% endif %}
+</div>
 
 <div class="row g-4">
   <div class="col-lg-5">
