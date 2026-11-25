@@ -1,4 +1,6 @@
 import os
+from datetime import timedelta
+
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -18,6 +20,8 @@ class Config:
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
     REMEMBER_COOKIE_HTTPONLY = True
+    # "Keep me logged in" lasts 14 days (Flask-Login's default is 365).
+    REMEMBER_COOKIE_DURATION = timedelta(days=14)
 
     # Only send cookies over HTTPS. Keep false locally (http://127.0.0.1),
     # set SESSION_COOKIE_SECURE=true in production (Cloud Run uses HTTPS).
