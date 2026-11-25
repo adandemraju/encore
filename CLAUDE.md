@@ -61,7 +61,8 @@ Flask was selected over Django because the database already exists, has composit
 - [x] Phase 3 authentication (2026-11-24): users.py (LoginManager, User, loader), register (scrypt hash, server-side validation, US state dropdown from constants.py, duplicate check + IntegrityError 1062), login by username or email (uniform error, dummy-hash timing, safe ?next, remember-me 14 days), POST logout, @login_required on /my-concerts and /wishlist. Test account `ananya_test` (user_id 27) registered by user via browser. user_id 26 was consumed by a rejected test INSERT (harmless AUTO_INCREMENT gap).
 - [x] Phase 4a-4c (2026-11-24): /concerts browse+search/filter/sort, /concerts/<id> detail (band/solo, genres, venue, setlist), wishlist add/view/remove. database/upcoming_events.sql run by user as root: 5 SYNTHETIC 2027 events (event_id 9-13; Coldplay x3, Rick Astley x2) so rule 4 can be demoed. is_encore is 0 on all 91 existing setlist rows.
 - [ ] Planned after Phase 4: setlist.fm/MusicBrainz import script for ~10-15 popular tours since 2020 (user approved option A: after Phase 4). Needs setlist.fm API key in .env; generate SQL for review, never auto-run.
-- [ ] Remaining core features (4d attendance, 4e social), CHECK constraints + ranking procedure, tests, production deployment, report and demo.
+- [x] Phase 4 complete (2026-11-24): attendance with chosen rank + reorder, social/profiles, /users People search. Second test account ananya_test2 exists.
+- [ ] Phase 5: aggregation + subqueries, CHECK constraints + ranking procedure, tests, production deployment, report and demo.
 - [ ] Milestone documents not yet in docs/; requested from user.
 
 Do not restart the project or recreate the database. The backend connection is already working.
@@ -232,7 +233,7 @@ Milestone 2 contains ten SQL sections. Table creation and initial inserts are al
 - [x] Register new user (routes/auth.py register, tested 2026-11-24).
 - [x] Record attended concert (routes/attendance.py log; user picks rank, INSERT...SELECT enforces past-only rule 4).
 - [x] Add concert to wishlist (routes/wishlist.py add; INSERT...SELECT enforces upcoming-only rule 4).
-- [ ] Follow another user.
+- [x] Follow another user (routes/social.py follow; INSERT...SELECT blocks self-follow, rule 5).
 
 ### 3. SELECT and JOIN (planned)
 
@@ -240,13 +241,13 @@ Milestone 2 contains ten SQL sections. Table creation and initial inserts are al
 - [x] View concert setlist ordered by position (routes/concerts.py concert_detail).
 - [x] View user's attended concerts and rankings (routes/attendance.py my_concerts).
 - [x] View user's wishlist (routes/wishlist.py wishlist).
-- [ ] View user profile.
-- [ ] View users someone follows.
-- [ ] View user's followers.
+- [x] View user profile (routes/social.py profile; never selects email/password_hash).
+- [x] View users someone follows (routes/social.py following).
+- [x] View user's followers (routes/social.py followers).
 
 ### 4. Update data (planned)
 
-- [ ] Update profile: display_name, home_city, home_state.
+- [x] Update profile: display_name, home_city, home_state (routes/social.py edit_profile; state dropdown).
 - [x] Update concert review: notes, attended_with (+ seat_section) (routes/attendance.py edit).
 - [x] Update concert ranking (routes/attendance.py _move_rank / rerank; transaction + SELECT ... FOR UPDATE shifts others; final single-row UPDATE to be swapped for CALL updateConcertRanking in Phase 5).
 
@@ -254,7 +255,7 @@ Milestone 2 contains ten SQL sections. Table creation and initial inserts are al
 
 - [x] Remove concert from wishlist (routes/wishlist.py remove).
 - [x] Remove attended concert (routes/attendance.py remove; ranks below shift up in same transaction).
-- [ ] Unfollow another user.
+- [x] Unfollow another user (routes/social.py unfollow).
 
 ### 6. Search, filter and sort (planned)
 

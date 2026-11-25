@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}People{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-3">People</h1>
+
+<form method="get" action="{{ url_for('social.people') }}" class="d-flex gap-2 mb-4" role="search">
+  <input type="search" name="q" value="{{ q }}" maxlength="50" class="form-control"
+         placeholder="Search by username or name" aria-label="Search people">
+  <button type="submit" class="btn btn-dark">Search</button>
+</form>
+
+{% if not q %}<p class="text-muted small">Newest members</p>{% endif %}
+{% if users %}
+  {% include "_user_list.html" %}
+{% else %}
+  <p class="text-center text-muted py-5">No one matches “{{ q }}”.</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% set name = user.display_name or user.username %}
+{% block title %}{{ name }} · {{ kind|capitalize }}{% endblock %}
+
+{% block content %}
+<a href="{{ url_for('social.profile', user_id=user.user_id) }}" class="small text-decoration-none">&larr; {{ name }}</a>
+<h1 class="h3 mt-2 mb-3">
+  {% if kind == 'following' %}People {{ name }} follows{% else %}{{ name }}'s followers{% endif %}
+</h1>
+
+{% if users %}
+  {% include "_user_list.html" %}
+{% else %}
+  <p class="text-center text-muted py-5">
+    {% if kind == 'following' %}Not following anyone yet.{% else %}No followers yet.{% endif %}
+  </p>
+{% endif %}
+{% endblock %}

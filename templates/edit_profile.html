@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "_form_helpers.html" import render_field %}
+{% block title %}Edit profile{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-7 col-lg-5">
+    <h1 class="h3 mb-4">Edit profile</h1>
+    <form method="post" novalidate>
+      {{ form.hidden_tag() }}
+      {{ render_field(form.display_name, autocomplete="name") }}
+      <div class="row">
+        <div class="col-8">{{ render_field(form.home_city, autocomplete="address-level2") }}</div>
+        <div class="col-4">{{ render_field(form.home_state, autocomplete="address-level1") }}</div>
+      </div>
+      <button type="submit" class="btn btn-dark">Save</button>
+      <a href="{{ url_for('social.profile', user_id=current_user.id) }}" class="btn btn-link">Cancel</a>
+    </form>
+  </div>
+</div>
+{% endblock %}

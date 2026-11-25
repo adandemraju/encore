@@ -1,0 +1,15 @@
+{# Reusable list of users. Usage: {% include "_user_list.html" %} with `users` in context. #}
+<div class="list-group">
+  {% for u in users %}
+    <a href="{{ url_for('social.profile', user_id=u.user_id) }}"
+       class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+      <span>
+        <span class="fw-semibold">{{ u.display_name or u.username }}</span>
+        <span class="text-muted small">@{{ u.username }}</span>
+      </span>
+      {% if u.home_city or u.home_state %}
+        <span class="text-muted small">{{ u.home_city or '' }}{{ ', ' if u.home_city and u.home_state }}{{ u.home_state or '' }}</span>
+      {% endif %}
+    </a>
+  {% endfor %}
+</div>
