@@ -1,5 +1,5 @@
 from flask import Flask
-from db import get_db_connection
+from db import query_all
 
 app = Flask(__name__)
 
@@ -9,16 +9,8 @@ def home():
 
 @app.route("/artists")
 def artists():
-    conn = get_db_connection()
-    cursor = conn.cursor(dictionary=True)
-
-    cursor.execute("SELECT * FROM artist")
-    artists = cursor.fetchall()
-
-    cursor.close()
-    conn.close()
-
-    return artists
+    return query_all("SELECT artist_id, name, mbid FROM artist ORDER BY artist_id")
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    # Port 5001: macOS AirPlay Receiver occupies port 5000.
+    app.run(debug=True, port=5001)
