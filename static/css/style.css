@@ -1,0 +1,5 @@
+/* Encore custom styles. Bootstrap handles most layout; add overrides here. */
+
+.navbar-brand {
+  letter-spacing: 0.04em;
+}

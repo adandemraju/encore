@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+
+{% block content %}
+<div class="py-5 text-center">
+  <h1 class="display-5 fw-bold">Encore</h1>
+  <p class="lead text-muted mb-4">
+    Discover concerts, log the shows you've been to, rank your favorites,
+    and see what your friends are seeing.
+  </p>
+  <a class="btn btn-dark btn-lg" href="{{ url_for('concerts.concert_list') }}">Browse concerts</a>
+  <a class="btn btn-outline-dark btn-lg" href="{{ url_for('auth.register') }}">Create an account</a>
+</div>
+{% endblock %}
