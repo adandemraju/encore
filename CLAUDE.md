@@ -193,7 +193,7 @@ Milestone 2 reports 394 total records, including attended (100), setlist_song (9
 ### Live schema review results (read-only, 2026-11-24, as encore_app)
 
 - MySQL 8.0.46-google. All 11 tables present with documented PKs/FKs. Live counts total 394: artist 3, artist_genre 9, attended 100, band 2, event 8, follows 75, setlist_song 91, solo_artist 1, user 25, venue 5, wishlist 75.
-- Grants confirmed: `GRANT SELECT, INSERT, UPDATE, DELETE ON encore.* TO encore_app@%` only.
+- Grants confirmed: `GRANT SELECT, INSERT, UPDATE, DELETE ON encore.* TO encore_app@%` only. (2026-11-24: plus EXECUTE on procedure updateConcertRanking.)
 - No CHECK constraints (checkRank / checkTicketPrice NOT applied). No triggers. `updateConcertRanking` does NOT exist (SHOW PROCEDURE STATUS as root returned no rows).
 - UNIQUE constraints were absent; added 2026-11-24 by user as root: uq_user_username, uq_user_email, uq_artist_mbid, uq_event_artist_venue_date. UNIQUE(user_id, rank_position) intentionally not added (would break row-by-row rank reordering). Collation utf8mb3_general_ci → case-insensitive uniqueness.
 - All 5 venues are non-US (Vienna, Dusseldorf, Décines-Charpieu, Singapore, Sydney). Milestone 1 US rules (rule 9) fit none of them. Unresolved; team/instructor decision.
@@ -279,14 +279,14 @@ Milestone 2 contains ten SQL sections. Table creation and initial inserts are al
 
 ### 9. CHECK constraints (planned; verified NOT present in live DB 2026-11-24)
 
-- [ ] checkRank: rank_position >= 1.
-- [ ] checkTicketPrice: ticket_price_usd >= 0.
+- [x] checkRank: rank_position >= 1 (applied by user as root 2026-11-24, database/procedures.sql; verified errno 3819 on violation).
+- [x] checkTicketPrice: ticket_price_usd >= 0 (applied 2026-11-24).
 
 The original milestone explicitly notes these checks permit NULL because the columns allow NULL. Do not claim they enforce NOT NULL.
 
 ### 10. Stored procedure (planned; verified NOT present in live DB 2026-11-24; encore_app will need GRANT EXECUTE on it)
 
-- [ ] updateConcertRanking(userID, eventID, newRank).
+- [x] updateConcertRanking(userID, eventID, newRank) created by user as root 2026-11-24 (no DELIMITER; single-statement body). GRANT EXECUTE ON PROCEDURE encore.updateConcertRanking TO 'encore_app'@'%' applied (SHOW GRANTS screenshot taken). Called from routes/attendance.py _move_rank inside the reorder transaction.
 
 The procedure updates only the specified attendance row. The application handles reordering other affected rankings separately. Use a transaction for the entire operation, handle concurrent changes to the same user's rankings, and avoid transient uniqueness violations if a unique rank constraint exists. Grant narrowly scoped EXECUTE only if needed. Verify procedure and constraint existence before proposing changes.
 

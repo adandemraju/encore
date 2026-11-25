@@ -65,11 +65,12 @@ def _move_rank(cursor, user_id, event_id, new_rank):
             "WHERE user_id = %s AND rank_position > %s AND rank_position <= %s",
             (user_id, old_rank, new_rank),
         )
-    # Milestone 2: "Update a concert ranking" (= body of updateConcertRanking).
-    # Phase 5: replace with CALL updateConcertRanking(%s, %s, %s) once it exists.
+    # Milestone 2: "Update a concert ranking" via the stored procedure
+    # (database/procedures.sql). It updates just this one row; encore_app has
+    # EXECUTE on this procedure only. Runs inside the same transaction.
     cursor.execute(
-        "UPDATE attended SET rank_position = %s WHERE user_id = %s AND event_id = %s",
-        (new_rank, user_id, event_id),
+        "CALL updateConcertRanking(%s, %s, %s)",
+        (user_id, event_id, new_rank),
     )
     return new_rank
 
