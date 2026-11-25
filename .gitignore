@@ -19,3 +19,7 @@ application_default_credentials.json
 .venv/
 __pycache__/
 *.pyc
+
+# Local-only notes (AI assistant context, session memory)
+CLAUDE.md
+.remember/
