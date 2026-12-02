@@ -66,7 +66,7 @@ def _move_rank(cursor, user_id, event_id, new_rank):
             (user_id, old_rank, new_rank),
         )
     # Milestone 2: "Update a concert ranking" via the stored procedure
-    # (database/schema/procedures.sql). It updates just this one row; encore_app has
+    # (database/03_advanced_sql.sql). It updates just this one row; encore_app has
     # EXECUTE on this procedure only. Runs inside the same transaction.
     cursor.execute(
         "CALL updateConcertRanking(%s, %s, %s)",

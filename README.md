@@ -26,8 +26,10 @@ mysql-connector-python (explicit, parameterized SQL, no ORM) · Flask-Login · F
 11 normalized tables from Milestone 2: `user`, `artist`, `band`, `solo_artist`,
 `artist_genre`, `venue`, `event`, `setlist_song`, `attended`, `wishlist`, `follows`.
 
-- **Final schema:** [`database/schema/schema.sql`](database/schema/schema.sql)
-- **Every change since Milestone 2**, plus where the data came from: [`database/README.md`](database/README.md)
+All SQL is in three files ([`database/README.md`](database/README.md) explains them):
+1. [`01_create_tables.sql`](database/01_create_tables.sql): how we created the tables
+2. [`02_load_data.sql`](database/02_load_data.sql): how we loaded the data
+3. [`03_advanced_sql.sql`](database/03_advanced_sql.sql): constraints, stored procedure and the app's advanced queries
 
 The app connects as `encore_app`, which can only `SELECT, INSERT, UPDATE, DELETE` on
 `encore.*` and `EXECUTE` the ranking procedure. `root` is for administration only.
@@ -131,7 +133,7 @@ routes/              one blueprint per feature
   social.py            profiles, follow/unfollow, people search
 templates/           Jinja pages (all extend base.html); _*.html are shared macros/partials
 static/css/          theme (Bootstrap 5.3 dark mode + overrides)
-database/            schema/ (structure) and data/ (dataset changes); see database/README.md
+database/            01_create_tables.sql, 02_load_data.sql, 03_advanced_sql.sql, setlist.fm importer
 ```
 
 ## Security
@@ -191,5 +193,5 @@ with a 400 error. Link with `url_for("blueprint.function")`. Show messages with
 
 ### Notes
 - Everyone shares **one live database**: test data you create is visible to the whole team.
-- Make schema changes only as a reviewed `.sql` file under `database/schema/`, run as root.
+- Make schema changes only as reviewed SQL run as root, and add them to `database/01_create_tables.sql`.
 - Never commit `.env`, passwords or Google Cloud credentials.

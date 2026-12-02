@@ -23,5 +23,6 @@ __pycache__/
 # Local-only notes (AI assistant context, session memory)
 CLAUDE.md
 .remember/
-AGENTS.md # stop Git from picking it up again
 AGENTS.md
+AGENTS.md
+database/import_setlistfm_output.sql

@@ -1,48 +1,42 @@
-# Encore database files
+# Encore database
 
-The live database is MySQL 8 on Google Cloud SQL (`encore-512220:us-east4:encore-4750`,
-database `encore`). Every change made to it after Milestone 2 is kept here as a reviewable
-SQL file, so you can see exactly what was run and why.
+MySQL 8 on Google Cloud SQL (`encore-512220:us-east4:encore-4750`), database `encore`.
+All of the SQL is in three files, one per stage. Every statement or group of statements has a
+comment saying what it does: `-- created …`, `-- loaded …` or `-- used by: …`.
 
-> **These files have already been applied.** They are a record, not setup steps.
-> Do not re-run them against the live database. Several of them delete or renumber rows.
+| File | Part | What's inside | Run as |
+|---|---|---|---|
+| [`01_create_tables.sql`](01_create_tables.sql) | **1. How we created the tables** | The 11 Milestone 2 tables; UNIQUE constraints and `event.created_by` added later; the restricted `encore_app` account and its privileges | root |
+| [`02_load_data.sql`](02_load_data.sql) | **2. How we loaded the data** | 8 steps in the order they were applied: Milestone 2 seed data, 2027 concerts, the setlist.fm import, ticket prices, synthetic activity, rebalancing, the US-only fix, timestamps and follows | root |
+| [`03_advanced_sql.sql`](03_advanced_sql.sql) | **3. Advanced SQL** | CHECK constraints, the `updateConcertRanking` procedure + `GRANT EXECUTE`, and every advanced query the app runs: joins, search/filter/sort, `GROUP BY`/`HAVING`, nested and `IN` subqueries, `UNION ALL` feed, rule-enforcing `INSERT … SELECT`, transactions with `FOR UPDATE`, `ROW_NUMBER()` | root (sections 1–2); the rest are examples |
 
-## `schema/`: structure
+Running 01 → 02 → 03 on an empty MySQL 8 server rebuilds the live database's structure,
+catalogue and synthetic activity with the same IDs. Accounts and activity that real people
+created through the app aren't included.
 
-| File | What it is | Run as |
-|---|---|---|
-| `schema.sql` | **Final schema**: all 11 tables, keys, constraints and the stored procedure, exported from the live database. Use this for the report. | — (reference only) |
-| `constraints.sql` | UNIQUE constraints: username, email, artist MBID, (artist, venue, date) per event | root |
-| `procedures.sql` | CHECK constraints `checkRank`, `checkTicketPrice`; procedure `updateConcertRanking`; `GRANT EXECUTE` to `encore_app` | root |
-| `event_created_by.sql` | Adds `event.created_by` (FK to `user`, `ON DELETE SET NULL`) so users can edit or delete concerts they added | root |
+> **The live database already has all of this.** Don't run these files against it: the
+> tables already exist, and parts of 02 delete or renumber rows.
 
-`encore_app` (the account the web app uses) has only `SELECT, INSERT, UPDATE, DELETE`
-on `encore.*` plus `EXECUTE` on `updateConcertRanking`. All schema changes are made by an
-administrator as `root`.
+## Database-level security
 
-## `data/`: dataset changes, in the order they were applied
+The web app connects only as **`encore_app`**:
 
-| # | File | What it did |
-|---|---|---|
-| 1 | `upcoming_events.sql` | Added 5 **synthetic** 2027 concerts so wishlists (upcoming shows only, rule 4) can be demonstrated |
-| 2 | `import_setlistfm.py` → `.sql` | Imported 80 **real** US concerts (16 tours, 2021–2025) with 2,237 setlist songs from the setlist.fm API, plus artist type, years and genres from MusicBrainz |
-| 3 | `ticket_prices.sql` | **Approximate** average ticket price per tour, with a source URL for each (Foo Fighters left NULL) |
-| 4 | `simulate_activity.sql` | **Synthetic** attendance and wishlists for the 25 Milestone 2 seed users, weighted by home region |
-| 5 | `rebalance_popularity.sql` | Removed seed wishlists on past shows (rule 4); added 40 **synthetic** fans (`concertfan26`–`65`) |
-| 6 | `us_only.sql` | Made the dataset US-only (rule 9): moved the 2027 shows to US venues, removed Milestone 2's non-US 2024 shows and foreign venues, renumbered rankings |
-| 7 | `activity_touchup.sql` | Spread **synthetic** activity timestamps over time and added follows between fans with shared concerts |
+```sql
+GRANT SELECT, INSERT, UPDATE, DELETE ON encore.* TO 'encore_app'@'%';
+GRANT EXECUTE ON PROCEDURE encore.updateConcertRanking TO 'encore_app'@'%';
+```
 
-### How these were produced
-`import_setlistfm.py` calls the setlist.fm and MusicBrainz APIs but only **reads** the
-database. It writes `import_setlistfm.sql` for review, and then
-`python database/data/import_setlistfm.py --apply` runs that file in **one transaction**,
-so it either fully applies or changes nothing. It needs `SETLISTFM_API_KEY` in `.env`.
+It can't create, alter or drop anything. Schema changes are made only by an administrator
+as `root`. End users never get database accounts; the app enforces their ownership rules
+(see the main README).
 
-Files 4, 5 and 7 were generated the same way by one-off Python scripts with fixed random
-seeds. Those scripts have been removed; the `.sql` files are the exact record of what ran.
-Files 1, 3 and 6 were written by hand and run in SQLTools.
+## Where the data comes from
 
-### Where the data comes from
-- **Real:** concerts, venues and setlists (setlist.fm); artist type, years and genres (MusicBrainz).
-- **Approximate:** ticket prices (Pollstar, Billboard and Touring Data box-office reports; sources are listed in `ticket_prices.sql`).
-- **Synthetic:** the `concertfanNN` users (they have no password and cannot log in), their attendance, rankings, reviews, wishlists and follows, and the five 2027 concerts.
+- **Real:** concerts, venues and setlists from the setlist.fm API; artist type (band/solo),
+  years and genres from MusicBrainz. [`import_setlistfm.py`](import_setlistfm.py) fetched
+  them and generated step 3 of `02_load_data.sql`. To re-run it, you need
+  `SETLISTFM_API_KEY` in `.env`; it writes `import_setlistfm_output.sql` (git-ignored) for review.
+- **Approximate:** ticket prices (Pollstar, Billboard and Touring Data reports; each source is
+  cited in step 4).
+- **Synthetic:** every `concertfanNN` user (no password, so they can't log in), their
+  attendance, rankings, reviews, wishlists and follows, plus the five 2027 concerts.
