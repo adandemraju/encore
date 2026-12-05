@@ -16,8 +16,10 @@ bp = Blueprint("concerts", __name__)
 SORT_OPTIONS = {
     "date_asc":   ("Date (oldest first)",  "event.event_date ASC"),
     "date_desc":  ("Date (newest first)",  "event.event_date DESC"),
-    "price_asc":  ("Price (low to high)",  "event.ticket_price_usd ASC"),
-    "price_desc": ("Price (high to low)",  "event.ticket_price_usd DESC"),
+    # "IS NULL" sorts first (0 = has a price, 1 = none), so concerts without a price
+    # go last in both directions (MySQL has no NULLS LAST and would put them first in ASC).
+    "price_asc":  ("Price (low to high)",  "event.ticket_price_usd IS NULL, event.ticket_price_usd ASC"),
+    "price_desc": ("Price (high to low)",  "event.ticket_price_usd IS NULL, event.ticket_price_usd DESC"),
 }
 DEFAULT_SORT = "date_desc"
 
