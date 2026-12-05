@@ -334,12 +334,14 @@ def edit(event_id):
         "setlist": _setlist_text(event_id),
     })
     _load_choices(form)
-    # Drop the "+ New…" options: edit only re-points to existing artists/venues.
-    form.artist_choice.choices = [c for c in form.artist_choice.choices if c[0] != NEW]
-    form.venue_choice.choices = [c for c in form.venue_choice.choices if c[0] != NEW]
+    # Edit only re-points to existing artists/venues, so drop the "+ New…" options and the
+    # "Choose…" placeholders (the form starts on the current pick). With "" no longer a
+    # choice, the SelectField rejects it as "Not a valid choice" instead of saving artist 0.
+    form.artist_choice.choices = [c for c in form.artist_choice.choices if c[0] not in (NEW, "")]
+    form.venue_choice.choices = [c for c in form.venue_choice.choices if c[0] not in (NEW, "")]
 
     if form.validate_on_submit():
-        new_artist, new_venue, new_date = int(form.artist_choice.data or 0), int(form.venue_choice.data or 0), form.event_date.data
+        new_artist, new_venue, new_date = int(form.artist_choice.data), int(form.venue_choice.data), form.event_date.data
         try:
             with transaction() as cursor:
                 # Lock the event row. While we hold it, other users cannot add attended /
