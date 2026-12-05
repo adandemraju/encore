@@ -237,6 +237,12 @@ def new():
                         "INSERT INTO setlist_song (event_id, position, song_title, is_encore) "
                         "VALUES (%s, %s, %s, %s)",
                         (event_id, position, title, is_encore))
+
+                # Past or upcoming by the database clock: the same NOW() the attended and
+                # wishlist INSERTs check, so the page we send them to accepts this concert.
+                cursor.execute("SELECT event_date <= NOW() AS is_past FROM event WHERE event_id = %s",
+                               (event_id,))
+                is_past = cursor.fetchone()["is_past"]
         except LookupError:
             flash("Please choose an artist and venue from the lists.", "danger")
             return render_template("add_concert.html", form=form), 400
@@ -247,7 +253,7 @@ def new():
             flash("That concert was just added by someone else.", "info")
             return redirect(url_for("concerts.concert_list"))
 
-        if form.event_date.data <= date.today():
+        if is_past:
             flash("Concert added! Were you there? Log it and pick its rank.", "success")
             return redirect(url_for("attendance.log", event_id=event_id))
         flash("Concert added! Add it to your wishlist if you want to go.", "success")
@@ -360,7 +366,9 @@ def edit(event_id):
                         raise EditRefused("Other fans have logged or wishlisted this concert, so its "
                                           "artist, venue and date are locked. You can still edit the tour, price and setlist.")
                     # Rule 4 for the creator's own rows: don't flip past <-> upcoming under them.
-                    is_past = new_date <= date.today()
+                    # Database clock, matching the attended/wishlist INSERTs (rule 4).
+                    cursor.execute("SELECT CAST(%s AS DATETIME) <= NOW() AS is_past", (new_date,))
+                    is_past = cursor.fetchone()["is_past"]
                     cursor.execute("SELECT (SELECT COUNT(*) FROM attended WHERE event_id = %s) AS att, "
                                    "       (SELECT COUNT(*) FROM wishlist WHERE event_id = %s) AS wl",
                                    (event_id, event_id))

@@ -79,7 +79,7 @@
             <td>{{ c.city }}</td>
             <td class="text-end">{{ "$%.2f"|format(c.ticket_price_usd) if c.ticket_price_usd is not none else '—' }}</td>
             <td>
-              {% if c.event_date and c.event_date > now %}
+              {% if c.is_upcoming %}
                 <span class="badge text-bg-success">Upcoming</span>
               {% else %}
                 <span class="badge text-bg-secondary">Past</span>

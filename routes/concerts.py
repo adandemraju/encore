@@ -1,7 +1,6 @@
 """Discover concerts, search/filter/sort, artists, venues, setlists, popularity.
 Tables: event, artist, venue, artist_genre, band, solo_artist, setlist_song.
 """
-from datetime import datetime
 from decimal import Decimal, InvalidOperation
 
 from flask import Blueprint, abort, flash, render_template, request
@@ -65,9 +64,12 @@ def concert_list():
         flash("Max price must be a number of 0 or more. That filter was ignored.", "warning")
 
     # ---- Build the query: fixed SQL pieces + %s parameters for every user value ----
+    # is_upcoming uses the database clock (NOW()), the same one the wishlist and
+    # attendance INSERTs check, so the badge never disagrees with what they allow.
     sql = """
         SELECT event.event_id, event.event_date, event.tour_name, event.ticket_price_usd,
-               artist.name AS artist_name, venue.name AS venue_name, venue.city
+               artist.name AS artist_name, venue.name AS venue_name, venue.city,
+               event.event_date > NOW() AS is_upcoming
         FROM event
         JOIN artist ON event.artist_id = artist.artist_id
         JOIN venue  ON event.venue_id  = venue.venue_id
@@ -105,7 +107,7 @@ def concert_list():
     return render_template(
         "concerts.html",  # see concert_detail below for a single event
         concerts=concerts, cities=cities, genres=genres,
-        sort_options=SORT_OPTIONS, now=datetime.now(),
+        sort_options=SORT_OPTIONS,
         filters={"q": q, "city": city, "genre": genre, "sort": sort, "max_price": raw_price},
         any_filter=bool(q or city or genre or max_price is not None),
     )
@@ -122,7 +124,8 @@ def concert_detail(event_id):
                band.formed_year, solo_artist.birth_year,
                venue.name AS venue_name, venue.street_address, venue.city,
                venue.state, venue.zip_code, venue.capacity,
-               event.created_by, creator.username AS creator_username
+               event.created_by, creator.username AS creator_username,
+               event.event_date > NOW() AS is_upcoming   -- database clock, like wishlist/attended
         FROM event
         JOIN artist ON event.artist_id = artist.artist_id
         JOIN venue  ON event.venue_id  = venue.venue_id
@@ -172,7 +175,7 @@ def concert_detail(event_id):
         concert=concert, genres=genres,
         main_set=[s for s in setlist if not s["is_encore"]],
         encore=[s for s in setlist if s["is_encore"]],
-        is_upcoming=bool(concert["event_date"] and concert["event_date"] > datetime.now()),
+        is_upcoming=bool(concert["is_upcoming"]),   # NULL date -> not upcoming
         on_wishlist=on_wishlist,
         attended_rank=attended["rank_position"] if attended else None,
         popularity=popularity,
