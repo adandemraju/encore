@@ -111,8 +111,9 @@ _DUMMY_HASH = generate_password_hash("not-a-real-password")
 
 def _safe_next_url(target):
     """Only allow redirects to paths on this site (e.g. "/wishlist"), never to
-    another domain like "https://evil.com" or "//evil.com"."""
-    if not target:
+    another domain like "https://evil.com", "//evil.com" or "/\\evil.com"
+    (browsers treat a backslash like a forward slash, so "/\\" acts as "//")."""
+    if not target or "\\" in target:
         return None
     parts = urlsplit(target)
     if parts.scheme or parts.netloc or not target.startswith("/") or target.startswith("//"):
