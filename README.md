@@ -34,53 +34,101 @@ All SQL is in three files ([`database/README.md`](database/README.md) explains t
 The app connects as `encore_app`, which can only `SELECT, INSERT, UPDATE, DELETE` on
 `encore.*` and `EXECUTE` the ranking procedure. `root` is for administration only.
 
-## Setup (Mac)
+## Setup
+
+Two ways to run Encore:
+
+- **Option A: the team's live database** on Google Cloud SQL. Needs a Google account with
+  access to the Encore GCP project.
+- **Option B: your own MySQL 8.** For anyone without access to our GCP project (e.g.
+  graders). Rebuilds the same database locally from the SQL files.
+
+Commands are shown for **macOS** (Terminal) and **Windows** (PowerShell, e.g. the VS Code
+terminal). Run them from the repo root.
 
 ### 1. Tools
-Install VS Code with the **SQLTools** and **SQLTools MySQL/MariaDB/TiDB Driver**
-extensions, Git, Python 3, and the Google Cloud tools:
+Install Git, Python 3 and VS Code (optionally with the **SQLTools** and **SQLTools
+MySQL/MariaDB/TiDB Driver** extensions for browsing data).
+
+For Option A, also install the Google Cloud tools and sign in:
+
+| macOS | Windows |
+|---|---|
+| `brew install --cask gcloud-cli`<br>`brew install cloud-sql-proxy` | Install the [Google Cloud CLI](https://cloud.google.com/sdk/docs/install), then:<br>`gcloud components install cloud-sql-proxy` |
 
 ```bash
-brew install cloud-sql-proxy
-brew install --cask gcloud-cli
 gcloud auth application-default login   # sign in with the account that has access to the Encore GCP project
 ```
 
-### 2. Start the Cloud SQL Auth Proxy
-Keep this running in its own terminal whenever you work with the database or the app:
+For Option B, install **MySQL 8** instead (no Google Cloud tools needed). See step 5.
+
+### 2. Python environment
+
+| | macOS | Windows |
+|---|---|---|
+| Create (first time only) | `python3 -m venv .venv` | `python -m venv .venv` |
+| Activate (every new terminal) | `source .venv/bin/activate` | `.venv\Scripts\Activate.ps1` |
+| Install packages | `pip install -r requirements.txt` | `pip install -r requirements.txt` |
+
+On Windows, if activation fails with "running scripts is disabled on this system", run
+`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once, then activate again.
+
+### 3. Create `.env`
+Copy the template. `.env` is git-ignored; never commit it.
+
+| macOS | Windows |
+|---|---|
+| `cp .env.example .env` | `Copy-Item .env.example .env` |
+
+Open `.env` in VS Code and fill in:
+
+- `DB_PASSWORD`: Option A: get it privately from the team. Option B: the password you set in step 5.
+- `SECRET_KEY`: generate your own (each person uses a different one) and paste it in:
+
+  ```bash
+  python -c "import secrets; print(secrets.token_hex(32))"
+  ```
+
+Edit `.env` in VS Code rather than writing it from PowerShell: Windows PowerShell can add
+an invisible byte-order mark that breaks the first line.
+
+### 4. Option A: start the Cloud SQL Auth Proxy
+Keep this running in its own terminal whenever you use the database or the app:
 
 ```bash
 cloud-sql-proxy encore-512220:us-east4:encore-4750
 ```
 
-### 3. Python environment
-From the repo root, in a new terminal:
+### 5. Option B: build the database in your own MySQL 8
+Skip this for Option A: the live database already has all of it, and these files must
+**not** be run against it.
 
-```bash
-python3 -m venv .venv          # first time only
-source .venv/bin/activate
-pip install -r requirements.txt
-```
+1. Install MySQL 8 (macOS: `brew install mysql` then `brew services start mysql`;
+   Windows: the [MySQL Installer](https://dev.mysql.com/downloads/installer/)). It should
+   listen on `127.0.0.1:3306`.
+2. Run the first two files as root, in order (works on macOS and Windows):
 
-### 4. Create `.env`
-Create a file named `.env` in the repo root. It is git-ignored; never commit it.
+   ```bash
+   mysql -u root -p -e "source database/01_create_tables.sql"
+   mysql -u root -p -e "source database/02_load_data.sql"
+   ```
 
-```dotenv
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_NAME=encore
-DB_USER=encore_app
-DB_PASSWORD=<get privately from the team>
-```
+3. Run **only sections 1 and 2** of `database/03_advanced_sql.sql` as root: everything
+   from the top down to the line `-- 3. Multi-table joins, search, filter and sort`
+   (the CHECK constraints, the `updateConcertRanking` procedure and its `GRANT`). Open
+   the file in SQLTools or MySQL Workbench, select those lines and run them.
+   Sections 3–9 are example queries for the report; some of them insert, delete or
+   renumber rows.
+4. `01` creates the app's account with a placeholder password. Set a real one as root,
+   and put the same value in `.env` as `DB_PASSWORD`:
 
-Press Enter after the last line, then append your own secret key. Run this **once**; it
-doesn't print the key, and each person generates their own:
+   ```sql
+   ALTER USER 'encore_app'@'%' IDENTIFIED BY '<choose a password>';
+   ```
 
-```bash
-python3 -c "import secrets; print('SECRET_KEY=' + secrets.token_hex(32))" >> .env
-```
+Keep `DB_HOST=127.0.0.1`, `DB_PORT=3306`, `DB_NAME=encore` and `DB_USER=encore_app` in `.env`.
 
-Check it:
+### 6. Check
 
 ```bash
 python -c "from config import Config; Config.validate(); print('SECRET_KEY set')"
@@ -89,12 +137,12 @@ python -c "import db; db.get_db_connection().close(); print('DB OK')"
 
 | Error | Fix |
 |---|---|
-| `RuntimeError: SECRET_KEY is not set` | Add the `SECRET_KEY` line to `.env` |
-| `ModuleNotFoundError` | Run `source .venv/bin/activate` |
-| `Can't connect to MySQL server on '127.0.0.1'` | Start the Cloud SQL proxy |
-| `Access denied for user 'encore_app'` | Check `.env`; each setting must be on its own line |
+| `RuntimeError: SECRET_KEY is not set` | Add the `SECRET_KEY` value to `.env` |
+| `ModuleNotFoundError` | Activate the virtual environment (step 2) |
+| `Can't connect to MySQL server on '127.0.0.1'` | Option A: start the Cloud SQL proxy. Option B: start MySQL |
+| `Access denied for user 'encore_app'` | Check `DB_PASSWORD` in `.env`; each setting must be on its own line |
 
-### 5. Run
+### 7. Run
 
 ```bash
 python app.py
@@ -104,14 +152,17 @@ Open **http://127.0.0.1:5001**. Use port 5001: on macOS, AirPlay Receiver uses p
 and answers with "HTTP ERROR 403 Access denied". After changing `.env`, stop the server
 with Ctrl+C and start it again.
 
-### 6. SQLTools (optional, for browsing data)
+To log in, register a new account: the seeded `concertfanNN` users have no password, so
+they can't log in.
+
+### 8. SQLTools (optional, for browsing data)
 
 | Field | Value |
 |---|---|
-| Server / Port | 127.0.0.1 / 3306 (through the proxy) |
+| Server / Port | 127.0.0.1 / 3306 (through the proxy, or your own MySQL) |
 | Database | encore |
 | Username | `encore_app` (only administrators use `root`, for schema changes) |
-| Password | Obtain privately from the team |
+| Password | Option A: obtain privately from the team. Option B: the one you set in step 5 |
 | SSL | Disabled (the proxy encrypts the connection) |
 
 ## Project structure
@@ -119,6 +170,7 @@ with Ctrl+C and start it again.
 ```text
 app.py               create_app(): config, CSRF, login manager, blueprints (port 5001)
 config.py            SECRET_KEY and cookie security settings
+.env.example         template for .env (copy to .env and fill in)
 db.py                connection + query helpers (query_all, query_one, execute, transaction)
 users.py             Flask-Login user loader
 constants.py         US state list (dropdowns)
