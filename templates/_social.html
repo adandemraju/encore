@@ -34,7 +34,7 @@
       <span class="d-flex flex-column" style="min-width: 0;">
         <span class="fw-bold text-truncate">{{ p.tour_name or p.artist_name }}</span>
         <span class="small text-muted text-truncate">
-          {{ p.event_date.strftime('%b %-d, %Y') if p.event_date else 'Date TBA' }} · {{ p.venue_name }}, {{ p.city }}
+          {{ p.event_date|shortdate if p.event_date else 'Date TBA' }} · {{ p.venue_name }}, {{ p.city }}
         </span>
       </span>
     </a>

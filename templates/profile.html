@@ -67,7 +67,7 @@
               <span class="fw-bold d-block mt-2 text-truncate">{{ c.artist_name }}</span>
               <span class="small text-muted d-block text-truncate">{{ c.tour_name or 'Concert' }}</span>
               <span class="small text-muted d-block text-truncate">
-                {{ c.event_date.strftime('%b %-d, %Y') if c.event_date }} · {{ c.city }}
+                {{ c.event_date|shortdate if c.event_date }} · {{ c.city }}
               </span>
             </a>
           </div>
@@ -86,7 +86,7 @@
                 <span class="fw-bold d-block text-truncate">{{ c.artist_name }}</span>
                 <span class="small text-muted d-block text-truncate">{{ c.tour_name or 'Concert' }} · {{ c.venue_name }}, {{ c.city }}</span>
               </span>
-              <span class="small text-muted d-none d-sm-block text-nowrap">{{ c.event_date.strftime('%b %-d, %Y') if c.event_date }}</span>
+              <span class="small text-muted d-none d-sm-block text-nowrap">{{ c.event_date|shortdate if c.event_date }}</span>
             </a>
           {% endfor %}
         </div>
@@ -102,7 +102,7 @@
               <a class="fw-bold" href="{{ url_for('concerts.concert_detail', event_id=c.event_id) }}">{{ c.artist_name }}</a>
               <span class="rank-pill">#{{ c.rank_position }}</span>
             </div>
-            <div class="small text-muted">{{ c.venue_name }}, {{ c.city }} · {{ c.event_date.strftime('%b %-d, %Y') if c.event_date }}</div>
+            <div class="small text-muted">{{ c.venue_name }}, {{ c.city }} · {{ c.event_date|shortdate if c.event_date }}</div>
             <blockquote class="post-quote mb-0">“{{ c.notes }}”</blockquote>
           </div>
         {% endfor %}

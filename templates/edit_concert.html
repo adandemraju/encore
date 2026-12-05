@@ -28,7 +28,7 @@
           {% endfor %}
           <div class="mb-0">
             <div class="form-label">Date</div>
-            <div class="fw-semibold">{{ form.event_date.data.strftime('%B %-d, %Y') }}</div>
+            <div class="fw-semibold">{{ form.event_date.data|shortdate('%B') }}</div>
             <input type="hidden" name="event_date" value="{{ form.event_date.data }}">
           </div>
         {% else %}
