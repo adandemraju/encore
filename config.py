@@ -20,6 +20,9 @@ class Config:
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
     REMEMBER_COOKIE_HTTPONLY = True
+    # Same cross-site protection for the "keep me logged in" cookie
+    # (Flask-Login leaves SameSite unset by default).
+    REMEMBER_COOKIE_SAMESITE = "Lax"
     # "Keep me logged in" lasts 14 days (Flask-Login's default is 365).
     REMEMBER_COOKIE_DURATION = timedelta(days=14)
 
@@ -27,6 +30,10 @@ class Config:
     # set SESSION_COOKIE_SECURE=true in production (Cloud Run uses HTTPS).
     SESSION_COOKIE_SECURE = _env_flag("SESSION_COOKIE_SECURE")
     REMEMBER_COOKIE_SECURE = SESSION_COOKIE_SECURE
+
+    # Reject any request body over 1 MB with 413. The largest form (a setlist,
+    # capped at 20,000 characters) is far smaller, and the app takes no uploads.
+    MAX_CONTENT_LENGTH = 1024 * 1024
 
     @classmethod
     def validate(cls):
