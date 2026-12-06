@@ -1,0 +1,19 @@
+# Files NOT uploaded to Google Cloud when deploying (gcloud run deploy --source .).
+# Secrets come from Secret Manager instead of .env.
+.env
+.env.*
+.git/
+.gitignore
+.gcloudignore
+.venv/
+.vscode/
+.remember/
+__pycache__/
+*.pyc
+*.session.sql
+.DS_Store
+application_default_credentials.json
+CLAUDE.md
+AGENTS.md
+database/
+README.md

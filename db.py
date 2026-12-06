@@ -8,12 +8,21 @@ load_dotenv()
 
 
 def get_db_connection():
+    settings = dict(
+        database=os.getenv("DB_NAME"),
+        user=os.getenv("DB_USER"),
+        password=os.getenv("DB_PASSWORD"),
+    )
+    socket_path = os.getenv("INSTANCE_UNIX_SOCKET")
+    if socket_path:
+        # On Cloud Run: Google mounts an encrypted connection to Cloud SQL as a
+        # Unix socket at /cloudsql/<instance connection name>. No proxy needed.
+        return mysql.connector.connect(unix_socket=socket_path, **settings)
+    # Locally: TCP to the Cloud SQL Auth Proxy on 127.0.0.1:3306.
     return mysql.connector.connect(
         host=os.getenv("DB_HOST"),
         port=int(os.getenv("DB_PORT", 3306)),
-        database=os.getenv("DB_NAME"),
-        user=os.getenv("DB_USER"),
-        password=os.getenv("DB_PASSWORD")
+        **settings,
     )
 
 

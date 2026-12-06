@@ -165,10 +165,53 @@ they can't log in.
 | Password | Option A: obtain privately from the team. Option B: the one you set in step 5 |
 | SSL | Disabled (the proxy encrypts the connection) |
 
+## Deployment (Google Cloud Run)
+
+**Live app:** https://encore-477799269290.us-east4.run.app
+
+The app runs on Cloud Run in `us-east4`, the same region as the Cloud SQL database. The
+container (see `Dockerfile`) runs the app with Gunicorn; debug mode is never on.
+
+| Piece | Setting |
+|---|---|
+| Database connection | `--add-cloudsql-instances` mounts the Cloud SQL socket at `/cloudsql/encore-512220:us-east4:encore-4750`; `db.py` uses it when `INSTANCE_UNIX_SOCKET` is set (no proxy needed) |
+| Secrets | `DB_PASSWORD` and `SECRET_KEY` come from Secret Manager (`encore-db-password`, `encore-secret-key`), never from the image. `.gcloudignore` keeps `.env` out of the upload |
+| Identity | Service account `encore-run` with only **Cloud SQL Client** and **Secret Manager Secret Accessor** on the two secrets |
+| HTTPS | Provided by Cloud Run; `SESSION_COOKIE_SECURE=true` so cookies are only sent over HTTPS |
+
+One-time setup (already done, for reference):
+
+```bash
+gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com secretmanager.googleapis.com sqladmin.googleapis.com
+gcloud secrets create encore-db-password --data-file=-   # paste the value, then Ctrl+D
+gcloud secrets create encore-secret-key  --data-file=-
+gcloud iam service-accounts create encore-run
+gcloud projects add-iam-policy-binding encore-512220 \
+  --member=serviceAccount:encore-run@encore-512220.iam.gserviceaccount.com --role=roles/cloudsql.client
+gcloud secrets add-iam-policy-binding encore-db-password \
+  --member=serviceAccount:encore-run@encore-512220.iam.gserviceaccount.com --role=roles/secretmanager.secretAccessor
+gcloud secrets add-iam-policy-binding encore-secret-key \
+  --member=serviceAccount:encore-run@encore-512220.iam.gserviceaccount.com --role=roles/secretmanager.secretAccessor
+```
+
+Deploy (and redeploy after every change), from the repo root:
+
+```bash
+gcloud run deploy encore --source . --project encore-512220 --region us-east4 \
+  --service-account encore-run@encore-512220.iam.gserviceaccount.com \
+  --add-cloudsql-instances encore-512220:us-east4:encore-4750 \
+  --set-env-vars INSTANCE_UNIX_SOCKET=/cloudsql/encore-512220:us-east4:encore-4750,DB_NAME=encore,DB_USER=encore_app,SESSION_COOKIE_SECURE=true \
+  --set-secrets DB_PASSWORD=encore-db-password:latest,SECRET_KEY=encore-secret-key:latest \
+  --allow-unauthenticated --max-instances 3 --memory 512Mi
+```
+
+Logs: `gcloud run services logs read encore --region us-east4`.
+
 ## Project structure
 
 ```text
 app.py               create_app(): config, CSRF, login manager, blueprints (port 5001)
+Dockerfile           Cloud Run container (Gunicorn); .gcloudignore keeps secrets out of uploads
 config.py            SECRET_KEY and cookie security settings
 .env.example         template for .env (copy to .env and fill in)
 db.py                connection + query helpers (query_all, query_one, execute, transaction)
